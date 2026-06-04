@@ -2,7 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#16181c">
+<meta name="description" content="Oil painting teaching tool — color mixer, photo analyzer, and squint test.">
 <title>Value Studio — Oil Painting Teaching Tool</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Crimson+Pro:wght@300;400;500&display=swap');
@@ -169,11 +173,103 @@
   }
 
 
-  /* Responsive */
+  /* ─── COMPONENT CLASSES ─────────────────────────── */
+  .scene-btn {
+    background: rgba(212,168,48,0.07);
+    border: 1px solid rgba(212,168,48,0.22);
+    color: var(--warm-light);
+    font-family: 'Crimson Pro', serif;
+    font-size: 0.85rem;
+    padding: 8px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+    min-height: 40px;
+  }
+  .scene-btn:hover, .scene-btn.active {
+    background: rgba(74,128,224,0.2);
+    border-color: var(--cobalt-light);
+    color: var(--gold-light);
+  }
+  .scene-panel {
+    background: rgba(0,0,0,0.3);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .scene-panel h3 {
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent-light);
+    margin-bottom: 10px;
+  }
+  .scene-canvas { display: block; border-radius: 5px; }
+  .squint-controls {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+  .squint-controls label {
+    font-size: 0.85rem;
+    color: var(--warm-light);
+    white-space: nowrap;
+  }
+  .squint-controls input[type=range] { flex: 1; min-width: 120px; accent-color: var(--accent-light); }
+  .tip-box {
+    background: rgba(42,92,184,0.12);
+    border-left: 3px solid var(--cobalt-light);
+    padding: 14px 18px;
+    border-radius: 0 6px 6px 0;
+    font-size: 0.9rem;
+    color: var(--warm-light);
+    line-height: 1.7;
+  }
+
+  /* ─── MOBILE RESPONSIVE ─────────────────────────── */
   @media (max-width: 640px) {
-    .panel { padding: 24px 16px; }
-    .squint-container { grid-template-columns: 1fr; }
-    .tab { font-size: 0.78rem; padding: 8px 12px; }
+    header { padding: 24px 16px 20px; }
+    h1 { font-size: 1.8rem; }
+    .subtitle { font-size: 0.88rem; }
+
+    nav { padding: 16px 8px 0; }
+    .tab { font-size: 0.72rem; padding: 8px 10px; letter-spacing: 0.03em; }
+
+    .panel { padding: 18px 14px; }
+    .panel-title { font-size: 1.2rem; }
+    .lesson-text { font-size: 0.9rem; margin-bottom: 18px; }
+
+    /* Mixer — stack wheel above sliders */
+    #mixerTopGrid { grid-template-columns: 1fr !important; }
+    #wheelWrap { width: 200px !important; height: 200px !important; margin: 0 auto; }
+    #wheelWrap canvas { width: 200px !important; height: 200px !important; }
+
+    /* Mixer recipe — stack columns */
+    #mixerRecipeGrid { grid-template-columns: 1fr !important; }
+
+    /* Analyzer — stack original + value map */
+    #analyzeTopGrid { grid-template-columns: 1fr !important; }
+    #analyzePaletteCard .palette-card-inner { grid-template-columns: 80px 1fr !important; }
+
+    /* Squint — stack canvases vertically on small screens */
+    .squint-container { flex-direction: column !important; }
+
+    /* Scene selector — allow wrapping */
+    .scene-selector { gap: 4px !important; }
+    .scene-btn { font-size: 0.78rem; padding: 5px 10px; }
+
+    /* Squint controls */
+    .squint-controls { flex-wrap: wrap; gap: 8px; }
+
+    /* Tip box */
+    .tip-box { font-size: 0.82rem; }
+  }
+
+  @media (max-width: 400px) {
+    .tab { font-size: 0.65rem; padding: 7px 8px; }
+    #wheelWrap { width: 170px !important; height: 170px !important; }
+    #wheelWrap canvas { width: 170px !important; height: 170px !important; }
   }
   /* ─── SOURCE TABS (mixer panel) ────────────────── */
   .src-tab {
@@ -223,7 +319,7 @@
     The mixer gives you a precise oil paint recipe with <strong>percentages</strong>.
   </p>
 
-  <div style="display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:start;margin-bottom:24px;">
+  <div id="mixerTopGrid" style="display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:start;margin-bottom:24px;">
 
     <!-- Left: wheel -->
     <div>
@@ -284,7 +380,7 @@
   </div>
 
   <!-- Picked color + recipe -->
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+  <div id="mixerRecipeGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
     <div>
       <div style="font-size:0.7rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--accent-light);margin-bottom:10px;">Color Analysis</div>
       <div style="display:flex;gap:12px;margin-bottom:14px;">
@@ -346,7 +442,7 @@
   <div id="analyzeResults" style="display:none;">
 
     <!-- Top row: original + value map -->
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;">
+    <div id="analyzeTopGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;">
       <div style="background:rgba(0,0,0,0.25);border-radius:8px;padding:14px;">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
           <div style="font-size:0.7rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--accent-light);">Original</div>
@@ -1493,40 +1589,19 @@ function renderSquint() {
 }
 
 function downloadSquint() {
-  const amount = parseInt(document.getElementById('squintSlider').value);
-  const label  = document.getElementById('squintLabel').textContent.toLowerCase().replace(/\s+/g,'-');
-
-  function doDownload(canvas, filename) {
-    try {
-      const dataUrl = canvas.toDataURL('image/png');
-      const a = document.createElement('a');
-      a.href = dataUrl;
-      a.download = filename;
-      a.style.display = 'none';
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(() => document.body.removeChild(a), 100);
-    } catch(err) {
-      alert('Download failed — try right-clicking the image and choosing Save Image As.');
-    }
-  }
-
-  if (currentScene === 'photo' && squintFullImageData) {
-    const off = document.createElement('canvas');
-    off.width = squintFullW; off.height = squintFullH;
-    const octx = off.getContext('2d');
-    if (amount > 0) {
-      const scale = squintFullW / normalCanvas.width;
-      const blurred   = boxBlur(squintFullImageData, Math.round(amount * 0.9 * scale));
-      const processed = applySquintEffect(blurred, Math.max(0.15, 1 - amount * 0.045), 1 + amount * 0.012);
-      octx.putImageData(processed, 0, 0);
-    } else {
-      octx.putImageData(squintFullImageData, 0, 0);
-    }
-    doDownload(off, `squint-${label}.png`);
-  } else {
-    // Built-in scenes — download the squint canvas directly
-    doDownload(squintCanvas, `squint-${currentScene}-${label}.png`);
+  const label = document.getElementById('squintLabel').textContent.toLowerCase().replace(/\s+/g,'-');
+  const scene = currentScene === 'photo' ? 'photo' : currentScene;
+  try {
+    const dataUrl = squintCanvas.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = `squint-${scene}-${label}.png`;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => document.body.removeChild(a), 100);
+  } catch(err) {
+    alert('Download blocked — save the HTML file to your computer and run it locally.');
   }
 }
 
@@ -1876,7 +1951,7 @@ function extractPalette() {
     const valName = getValueName(valPct).split(' — ')[1];
 
     const card = document.createElement('div');
-    card.style.cssText = 'display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:start;';
+    card.style.cssText = 'display:grid;grid-template-columns:100px 1fr;gap:12px;align-items:start;';
 
     // Color swatch + info
     const swatchCol = document.createElement('div');
