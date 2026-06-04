@@ -1,0 +1,1954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Value Studio — Oil Painting Teaching Tool</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Crimson+Pro:wght@300;400;500&display=swap');
+
+  :root {
+    --ink: #16181c;
+    --warm-dark: #1e2028;
+    --mid: #5a6070;
+    --warm-light: #c8aa60;
+    --cream: #f0e8cc;
+    --parchment: #f8f2e0;
+    --accent: #1a4a8a;
+    --accent-light: #d4a830;
+    --cobalt: #2a5cb8;
+    --cobalt-light: #4a80e0;
+    --gold: #d4a830;
+    --gold-light: #f0cc60;
+    --white: #f8f4e8;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--ink);
+    color: var(--cream);
+    font-family: 'Crimson Pro', Georgia, serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Linen texture overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect width='4' height='4' fill='%2316181c'/%3E%3Crect x='0' y='0' width='1' height='1' fill='%231a1c22' opacity='.6'/%3E%3Crect x='2' y='2' width='1' height='1' fill='%23121418' opacity='.5'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  header {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    padding: 48px 24px 32px;
+    border-bottom: 1px solid rgba(212,168,48,0.2);
+  }
+
+  .studio-label {
+    font-family: 'Crimson Pro', serif;
+    font-weight: 300;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    font-size: 0.7rem;
+    color: var(--accent-light);
+    margin-bottom: 10px;
+  }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 400;
+    color: var(--parchment);
+    line-height: 1.1;
+  }
+
+  h1 em {
+    font-style: italic;
+    color: var(--warm-light);
+  }
+
+  .subtitle {
+    margin-top: 12px;
+    font-size: 1rem;
+    color: var(--warm-light);
+    font-weight: 300;
+    opacity: 0.8;
+    max-width: 500px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  /* Tab navigation */
+  nav {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    gap: 0;
+    padding: 24px 16px 0;
+    flex-wrap: wrap;
+  }
+
+  .tab {
+    background: none;
+    border: 1px solid rgba(212,168,48,0.2);
+    border-bottom: none;
+    color: var(--warm-light);
+    font-family: 'Crimson Pro', serif;
+    font-size: 0.9rem;
+    letter-spacing: 0.08em;
+    padding: 10px 22px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    top: 1px;
+  }
+
+  .tab:first-child { border-radius: 6px 0 0 0; }
+  .tab:last-child { border-radius: 0 6px 0 0; }
+
+  .tab:hover { background: rgba(212,168,48,0.07); color: var(--gold-light); }
+
+  .tab.active {
+    background: var(--warm-dark);
+    color: var(--gold-light);
+    border-color: rgba(212,168,48,0.35);
+    border-bottom-color: var(--warm-dark);
+    border-top: 2px solid var(--cobalt-light);
+  }
+
+  /* Main content */
+  main {
+    position: relative;
+    z-index: 1;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 16px 60px;
+  }
+
+  .panel {
+    display: none;
+    background: var(--warm-dark);
+    border: 1px solid rgba(212,168,48,0.22);
+    border-top: none;
+    border-radius: 0 0 8px 8px;
+    padding: 36px 32px;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .panel.active { display: block; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  .panel-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    color: var(--parchment);
+    margin-bottom: 6px;
+  }
+
+  .lesson-text {
+    font-size: 1rem;
+    color: var(--warm-light);
+    line-height: 1.7;
+    margin-bottom: 28px;
+    max-width: 680px;
+    opacity: 0.85;
+  }
+
+  .lesson-text strong {
+    color: var(--accent-light);
+    font-weight: 500;
+  }
+
+
+  /* Responsive */
+  @media (max-width: 640px) {
+    .panel { padding: 24px 16px; }
+    .squint-container { grid-template-columns: 1fr; }
+    .tab { font-size: 0.78rem; padding: 8px 12px; }
+  }
+  /* ─── SOURCE TABS (mixer panel) ────────────────── */
+  .src-tab {
+    background: rgba(212,168,48,0.07);
+    border: 1px solid rgba(212,168,48,0.2);
+    border-bottom: none;
+    color: var(--warm-light);
+    font-family: 'Crimson Pro', serif;
+    font-size: 0.85rem;
+    padding: 9px 22px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-radius: 6px 6px 0 0;
+    letter-spacing: 0.04em;
+  }
+  .src-tab:first-child { margin-right: -1px; }
+  .src-tab:hover { background: rgba(212,168,48,0.12); color: var(--gold-light); }
+  .src-tab-active {
+    background: rgba(0,0,0,0.25);
+    color: var(--gold-light);
+    border-color: rgba(212,168,48,0.35);
+    border-top: 2px solid var(--cobalt-light);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="studio-label">Oil Painting Teaching Tool</div>
+  <h1 style="cursor:pointer;" onclick="document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));document.querySelector('.tab[data-panel=mixer]').classList.add('active');document.getElementById('panel-mixer').classList.add('active');">The <em>Value</em> Studio</h1>
+  <p class="subtitle">Three tools to train your eye for color, value, and light.</p>
+</header>
+
+<nav id="nav">
+  <button class="tab active" data-panel="mixer">I. Color Mixer</button>
+  <button class="tab" data-panel="analyze">II. Photo Analyze</button>
+  <button class="tab" data-panel="squint">III. Squint Test</button>
+</nav>
+
+<main>
+
+<!-- ─── PANEL I: COLOR MIXER ─────────────────────────── -->
+<section class="panel active" id="panel-mixer">
+  <h2 class="panel-title">Color Mixer — Find Your Oil Paint Recipe</h2>
+  <p class="lesson-text">
+    <strong>Upload a photo</strong> and click any color in it — or use the color wheel to pick a hue, then adjust value and saturation.
+    The mixer gives you a precise oil paint recipe with <strong>percentages</strong>.
+  </p>
+
+  <div style="display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:start;margin-bottom:24px;">
+
+    <!-- Left: wheel -->
+    <div>
+      <div style="font-size:0.7rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--accent-light);margin-bottom:8px;">Hue Wheel — click to pick</div>
+      <div id="wheelWrap" style="position:relative;width:220px;height:220px;">
+        <canvas id="wheelCanvas" width="220" height="220" style="display:block;border-radius:50%;cursor:crosshair;"></canvas>
+        <div id="wheelCursor" style="position:absolute;width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px #000;pointer-events:none;display:none;"></div>
+      </div>
+    </div>
+
+    <!-- Right: sliders + photo upload -->
+    <div style="display:flex;flex-direction:column;gap:18px;padding-top:28px;">
+
+      <div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+          <label style="font-size:0.82rem;color:var(--warm-light);">Value — Light ↔ Dark</label>
+          <span id="valueReadout" style="font-size:0.82rem;color:var(--parchment);">50%</span>
+        </div>
+        <input type="range" id="mixerValueSlider" min="0" max="100" value="50" style="width:100%;accent-color:var(--accent-light);">
+      </div>
+
+      <div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+          <label style="font-size:0.82rem;color:var(--warm-light);">Saturation — Gray ↔ Pure</label>
+          <span id="satReadout" style="font-size:0.82rem;color:var(--parchment);">100%</span>
+        </div>
+        <input type="range" id="mixerSatSlider" min="0" max="100" value="100" style="width:100%;accent-color:var(--accent-light);">
+      </div>
+
+      <div style="border-top:1px solid rgba(212,168,48,0.15);padding-top:14px;">
+        <div style="font-size:0.7rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--accent-light);margin-bottom:8px;">Or sample from a photo</div>
+        <div id="photoDropZone" style="border:2px dashed rgba(212,168,48,0.28);border-radius:6px;padding:14px;text-align:center;cursor:pointer;"
+             onclick="document.getElementById('photoFileInput').click()"
+             ondragover="event.preventDefault();this.style.borderColor='var(--accent-light)'"
+             ondragleave="this.style.borderColor='rgba(212,168,48,0.28)'"
+             ondrop="handlePhotoDrop(event)">
+          <div style="font-size:0.88rem;color:var(--warm-light);">🖼️ Drop or click to upload photo</div>
+        </div>
+        <input type="file" id="photoFileInput" accept="image/*" style="display:none;" onchange="handlePhotoUpload(event)">
+
+        <div id="photoCanvasWrap" style="display:none;margin-top:10px;">
+          <div style="display:flex;justify-content:flex-end;margin-bottom:6px;">
+            <button onclick="clearPhoto()" style="background:rgba(212,168,48,0.09);border:1px solid rgba(212,168,48,0.22);color:var(--warm-light);font-family:'Crimson Pro',serif;font-size:0.78rem;padding:4px 10px;border-radius:4px;cursor:pointer;">✕ Clear</button>
+          </div>
+          <div style="position:relative;display:inline-block;width:100%;">
+            <canvas id="photoCanvas" style="width:100%;border-radius:5px;cursor:crosshair;display:block;border:1px solid rgba(212,168,48,0.2);"></canvas>
+            <canvas id="magCanvas" width="80" height="80" style="position:absolute;border-radius:50%;border:3px solid white;box-shadow:0 2px 12px rgba(0,0,0,0.7);pointer-events:none;display:none;z-index:10;"></canvas>
+            <div id="photoCrosshair" style="position:absolute;width:18px;height:18px;border-radius:50%;border:2px solid white;box-shadow:0 0 0 1px black;pointer-events:none;transform:translate(-50%,-50%);display:none;z-index:11;"></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;margin-top:8px;">
+            <div id="sampledSwatch" style="width:40px;height:40px;border-radius:5px;background:#808080;border:1px solid rgba(255,255,255,0.15);flex-shrink:0;"></div>
+            <div id="sampledRgb" style="font-size:0.75rem;color:var(--warm-light);font-family:monospace;"></div>
+          </div>
+          <div id="photoPickPrompt" style="font-size:0.75rem;color:var(--warm-light);opacity:0.6;font-style:italic;margin-top:4px;">Click the photo to sample a color</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Picked color + recipe -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+    <div>
+      <div style="font-size:0.7rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--accent-light);margin-bottom:10px;">Color Analysis</div>
+      <div style="display:flex;gap:12px;margin-bottom:14px;">
+        <div style="flex:0 0 70px;">
+          <div style="font-size:0.62rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--accent-light);margin-bottom:4px;">Picked</div>
+          <div id="mixerTargetSwatch" style="height:70px;border-radius:6px;border:1px solid rgba(255,255,255,0.12);background:#f8f8f8;"></div>
+        </div>
+        <div style="flex:1;background:rgba(0,0,0,0.2);border-radius:6px;padding:10px 12px;font-size:0.82rem;color:var(--warm-light);line-height:1.9;">
+          <div id="mixerHueFamily" style="font-family:'Playfair Display',serif;font-size:0.95rem;color:var(--parchment);margin-bottom:2px;">Adjust sliders or pick a color</div>
+          <div id="mixerValueFamily" style="opacity:0.85;"></div>
+          <div id="mixerRgbReadout" style="font-size:0.72rem;opacity:0.55;font-family:monospace;"></div>
+        </div>
+      </div>
+      <div id="valueBarWrap" style="display:none;margin-bottom:14px;">
+        <div style="font-size:0.62rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--accent-light);margin-bottom:5px;">Value on the 9-step scale</div>
+        <div style="display:flex;gap:3px;align-items:center;">
+          <span style="font-size:0.68rem;color:var(--warm-light);margin-right:4px;">Light</span>
+          <div id="valuePositionBar" style="flex:1;display:flex;gap:2px;"></div>
+          <span style="font-size:0.68rem;color:var(--warm-light);margin-left:4px;">Dark</span>
+        </div>
+      </div>
+      <div id="mixerBars" style="display:flex;flex-direction:column;gap:7px;"></div>
+    </div>
+    <div>
+      <div style="font-size:0.7rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--accent-light);margin-bottom:10px;">Oil Paint Recipe</div>
+      <div id="mixerRecipeText" style="background:rgba(0,0,0,0.25);border-radius:8px;padding:14px;font-size:0.85rem;color:var(--warm-light);line-height:1.9;margin-bottom:12px;"></div>
+      <div id="mixerTip" style="background:rgba(42,92,184,0.12);border-left:3px solid var(--cobalt-light);padding:11px 14px;border-radius:0 6px 6px 0;font-size:0.83rem;color:var(--warm-light);line-height:1.6;"></div>
+    </div>
+  </div>
+
+  <div class="tip-box" style="margin-top:24px;">
+    🎨 <strong>Master Rule:</strong> Mix your darks with earth tones and complements — never reach for black first.
+    Black deadens color; Burnt Umber, Raw Umber, and complementary mixtures preserve luminosity in shadow.
+  </div>
+</section>
+
+
+<!-- ─── PANEL II: PHOTO ANALYZE ───────────────────────── -->
+<section class="panel" id="panel-analyze">
+  <h2 class="panel-title">Photo Analyzer — Colors & Values</h2>
+  <p class="lesson-text">
+    Upload a photo to extract its <strong>dominant color palette</strong> with oil paint recipes, 
+    and generate a <strong>9-step value map</strong> showing the light-to-dark structure of the scene.
+  </p>
+
+  <!-- Upload zone -->
+  <div id="analyzeDropZone" style="border:2px dashed rgba(212,168,48,0.28);border-radius:8px;padding:36px;text-align:center;cursor:pointer;transition:border-color 0.2s;margin-bottom:20px;"
+       onclick="document.getElementById('analyzeFileInput').click()"
+       ondragover="event.preventDefault();this.style.borderColor='var(--accent-light)'"
+       ondragleave="this.style.borderColor='rgba(212,168,48,0.28)'"
+       ondrop="handleAnalyzeDrop(event)">
+    <div style="font-size:2.5rem;margin-bottom:8px;">🖼️</div>
+    <div style="font-size:0.95rem;color:var(--warm-light);">Drop a painting or photo here, or <span style="color:var(--accent-light);text-decoration:underline;">click to upload</span></div>
+    <div style="font-size:0.75rem;color:var(--warm-light);opacity:0.55;margin-top:6px;">JPG · PNG · WEBP</div>
+  </div>
+  <input type="file" id="analyzeFileInput" accept="image/*" style="display:none;" onchange="handleAnalyzeUpload(event)">
+
+  <!-- Results (hidden until image loaded) -->
+  <div id="analyzeResults" style="display:none;">
+
+    <!-- Top row: original + value map -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;">
+      <div style="background:rgba(0,0,0,0.25);border-radius:8px;padding:14px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+          <div style="font-size:0.7rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--accent-light);">Original</div>
+          <button onclick="clearAnalyze()" style="background:rgba(212,168,48,0.09);border:1px solid rgba(212,168,48,0.22);color:var(--warm-light);font-family:'Crimson Pro',serif;font-size:0.75rem;padding:3px 10px;border-radius:4px;cursor:pointer;">✕ Clear</button>
+        </div>
+        <canvas id="analyzeOrigCanvas" style="width:100%;border-radius:5px;display:block;"></canvas>
+      </div>
+      <div style="background:rgba(0,0,0,0.25);border-radius:8px;padding:14px;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <div style="font-size:0.7rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--accent-light);">Value Map</div>
+          <select id="valueStepsSelect" style="background:rgba(0,0,0,0.4);border:1px solid rgba(212,168,48,0.22);color:var(--warm-light);font-family:'Crimson Pro',serif;font-size:0.75rem;padding:2px 6px;border-radius:3px;cursor:pointer;">
+            <option value="9">9 values</option>
+            <option value="5">5 values</option>
+            <option value="3">3 values</option>
+            <option value="2">2 values (Notan)</option>
+          </select>
+          <div style="display:flex;gap:0;margin-left:4px;">
+            <button id="vmBW" onclick="setValueMapMode('bw')" style="background:rgba(212,168,48,0.22);border:1px solid rgba(212,168,48,0.38);color:var(--parchment);font-family:'Crimson Pro',serif;font-size:0.75rem;padding:3px 10px;border-radius:3px 0 0 3px;cursor:pointer;">B&W</button>
+            <button id="vmColor" onclick="setValueMapMode('color')" style="background:rgba(212,168,48,0.07);border:1px solid rgba(212,168,48,0.2);border-left:none;color:var(--warm-light);font-family:'Crimson Pro',serif;font-size:0.75rem;padding:3px 10px;border-radius:0 3px 3px 0;cursor:pointer;">Color Values</button>
+          </div>
+        </div>
+        <canvas id="analyzeValueCanvas" style="width:100%;border-radius:5px;display:block;"></canvas>
+        <div style="margin-top:8px;display:flex;justify-content:flex-end;">
+          <button onclick="downloadValueMap()" style="background:rgba(42,92,184,0.22);border:1px solid rgba(196,114,42,0.5);color:var(--parchment);font-family:'Crimson Pro',serif;font-size:0.8rem;padding:5px 14px;border-radius:4px;cursor:pointer;transition:background 0.2s;" onmouseover="this.style.background='rgba(42,92,184,0.38)'" onmouseout="this.style.background='rgba(42,92,184,0.22)'">⬇ Download Value Map</button>
+        </div>
+        <div id="valueMapLegend" style="display:none;margin-top:8px;display:flex;gap:3px;flex-wrap:wrap;"></div>
+        <div id="valueHistogram" style="margin-top:8px;display:flex;gap:2px;height:36px;align-items:flex-end;"></div>
+        <div style="display:flex;justify-content:space-between;margin-top:3px;">
+          <span style="font-size:0.65rem;color:var(--warm-light);opacity:0.6;">Light</span>
+          <span style="font-size:0.65rem;color:var(--warm-light);opacity:0.6;">Dark</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Color palette -->
+    <div style="background:rgba(0,0,0,0.2);border-radius:8px;padding:18px;margin-bottom:20px;">
+      <div style="font-size:0.7rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--accent-light);margin-bottom:14px;">Dominant Colors — Oil Paint Recipes</div>
+      <div id="analyzePalette" style="display:flex;flex-direction:column;gap:14px;"></div>
+    </div>
+
+    <!-- Value breakdown text -->
+    <div id="analyzeValueBreakdown" style="background:rgba(0,0,0,0.2);border-radius:8px;padding:16px;font-size:0.85rem;color:var(--warm-light);line-height:1.8;"></div>
+
+  </div>
+</section>
+
+
+<!-- ─── PANEL III: SQUINT TEST ─────────────────────────── -->
+<section class="panel" id="panel-squint">
+  <h2 class="panel-title">The Squint Test</h2>
+  <p class="lesson-text">
+    Professional painters <strong>squint</strong> constantly. Squinting eliminates detail and reveals the 
+    underlying value structure. Use the slider to simulate squinting — watch how the scene simplifies 
+    into bold value masses. <strong>That</strong> is what you should be painting first.
+  </p>
+
+  <div class="scene-selector" style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:16px;">
+    <button class="scene-btn active" data-scene="still-life">Still Life</button>
+    <button class="scene-btn" data-scene="landscape">Landscape</button>
+    <button class="scene-btn" data-scene="portrait">Portrait Light</button>
+    <button class="scene-btn" data-scene="interior">Interior</button>
+    <div style="width:1px;height:24px;background:rgba(212,168,48,0.22);margin:0 4px;"></div>
+    <div id="squintUploadBtn" data-scene="photo"
+         style="border:2px dashed rgba(212,168,48,0.28);border-radius:6px;padding:6px 14px;text-align:center;cursor:pointer;font-family:'Crimson Pro',serif;font-size:0.85rem;color:var(--warm-light);"
+         onclick="document.getElementById('squintFileInput').click()"
+         ondragover="event.preventDefault();this.style.borderColor='var(--accent-light)'"
+         ondragleave="this.style.borderColor='rgba(212,168,48,0.28)'"
+         ondrop="handleSquintDrop(event)">🖼️ Drop or click to upload photo</div>
+    <input type="file" id="squintFileInput" accept="image/*" style="display:none;" onchange="loadSquintPhoto(event)">
+    <button id="squintClearBtn" onclick="clearSquintPhoto()" style="display:none;background:rgba(212,168,48,0.07);border:1px solid rgba(212,168,48,0.22);color:var(--warm-light);font-family:'Crimson Pro',serif;font-size:0.85rem;padding:7px 14px;border-radius:4px;cursor:pointer;">✕ Clear photo</button>
+  </div>
+
+  <div class="squint-container" style="display:flex;gap:12px;">
+    <div class="scene-panel" style="flex:1;">
+      <h3>Normal View</h3>
+      <canvas id="normalCanvas" class="scene-canvas" width="400" height="300" style="width:100%;"></canvas>
+    </div>
+    <div class="scene-panel" style="flex:1;">
+      <h3>Squinted View</h3>
+      <canvas id="squintCanvas" class="scene-canvas" width="400" height="300" style="width:100%;"></canvas>
+    </div>
+  </div>
+
+  <div class="squint-controls">
+    <label>Squint amount</label>
+    <input type="range" id="squintSlider" min="0" max="20" value="0">
+    <span id="squintLabel" style="font-size:0.85rem;color:var(--warm-light);min-width:80px;">Eyes open</span>
+    <button onclick="downloadSquint()" style="background:rgba(42,92,184,0.22);border:1px solid var(--cobalt-light);color:var(--gold-light);font-family:'Crimson Pro',serif;font-size:0.82rem;padding:5px 14px;border-radius:4px;cursor:pointer;white-space:nowrap;">⬇ Download</button>
+  </div>
+
+  <div class="tip-box" style="margin-top:20px;">
+    🎨 <strong>Artist's Tip:</strong> Before you touch brush to canvas, squint at your subject. 
+    Identify the 3–4 major value masses. Block those in first. Details come last — if at all.
+  </div>
+</section>
+
+</main>
+
+<script>
+// ─────────────────────────────────────────────────────────────────
+// TAB NAVIGATION
+// ─────────────────────────────────────────────────────────────────
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('panel-' + tab.dataset.panel).classList.add('active');
+  });
+});
+
+
+// ─────────────────────────────────────────────────────────────────
+// PANEL 5: COLOR MIXER — PHOTO PICKER + WHEEL + RECIPE ENGINE
+// ─────────────────────────────────────────────────────────────────
+
+// ── DOM refs ──
+const mixerTargetSwatch = document.getElementById('mixerTargetSwatch');
+const mixerBars         = document.getElementById('mixerBars');
+const mixerRecipeText   = document.getElementById('mixerRecipeText');
+const mixerTip          = document.getElementById('mixerTip');
+const valueReadout      = document.getElementById('valueReadout');
+const satReadout        = document.getElementById('satReadout');
+const mixerValueSlider  = document.getElementById('mixerValueSlider');
+const mixerSatSlider    = document.getElementById('mixerSatSlider');
+const wheelCanvas       = document.getElementById('wheelCanvas');
+const wheelCursor       = document.getElementById('wheelCursor');
+
+// ── Shared state ──
+let mixerHue = 0, mixerSat = 100, mixerVal = 50;
+let pickedRgb = null;
+let wheelCursorAngle = 0;
+
+// ── Color math ──
+function hslToRgb(h, s, l) {
+  s /= 100; l /= 100;
+  const k = n => (n + h / 30) % 12;
+  const a = s * Math.min(l, 1 - l);
+  const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  return [Math.round(f(0)*255), Math.round(f(8)*255), Math.round(f(4)*255)];
+}
+function rgbToHsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r,g,b), min = Math.min(r,g,b);
+  let h = 0, s = 0, l = (max+min)/2;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d/(2-max-min) : d/(max+min);
+    switch(max){
+      case r: h=((g-b)/d+(g<b?6:0))/6; break;
+      case g: h=((b-r)/d+2)/6; break;
+      case b: h=((r-g)/d+4)/6; break;
+    }
+  }
+  return [Math.round(h*360), Math.round(s*100), Math.round(l*100)];
+}
+function rgbToHex(r,g,b){
+  return '#'+[r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
+}
+
+// ── Photo picker ──
+let photoImg   = null;
+let photoCtx   = null;
+let photoNatW  = 0;
+let photoNatH  = 0;
+
+function handlePhotoDrop(e) {
+  e.preventDefault();
+  e.currentTarget.style.borderColor = 'rgba(212,168,48,0.28)';
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('image/')) loadPhotoFile(file);
+}
+
+function handlePhotoUpload(e) {
+  const file = e.target.files[0];
+  if (file) loadPhotoFile(file);
+}
+
+function loadPhotoFile(file) {
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    photoImg  = img;
+    photoNatW = img.naturalWidth;
+    photoNatH = img.naturalHeight;
+
+    const wrap = document.getElementById('photoCanvasWrap');
+    wrap.style.display = 'block';
+    document.getElementById('photoDropZone').style.display = 'none';
+    document.getElementById('sampledRgb').textContent = 'Click photo to sample';
+
+    const canvas = document.getElementById('photoCanvas');
+    // Fit to container — max display width 560px
+    const maxW = Math.min(560, photoNatW);
+    const scale = maxW / photoNatW;
+    canvas.width  = Math.round(photoNatW * scale);
+    canvas.height = Math.round(photoNatH * scale);
+    photoCtx = canvas.getContext('2d');
+    photoCtx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+    attachPhotoListeners(canvas);
+    URL.revokeObjectURL(url);
+  };
+  img.src = url;
+}
+
+function clearPhoto() {
+  photoImg = null;
+  document.getElementById('photoDropZone').style.display = 'block';
+  document.getElementById('photoCanvasWrap').style.display = 'none';
+  document.getElementById('photoFileInput').value = '';
+}
+
+function attachPhotoListeners(canvas) {
+  const magCanvas   = document.getElementById('magCanvas');
+  const magCtx      = magCanvas.getContext('2d');
+  const crosshair   = document.getElementById('photoCrosshair');
+  let lastX = 0, lastY = 0;
+
+  function getCanvasPos(e) {
+    const rect   = canvas.getBoundingClientRect();
+    const scaleX = canvas.width  / rect.width;
+    const scaleY = canvas.height / rect.height;
+    const cx = e.touches ? e.touches[0].clientX : e.clientX;
+    const cy = e.touches ? e.touches[0].clientY : e.clientY;
+    return {
+      cx: (cx - rect.left) * scaleX,
+      cy: (cy - rect.top)  * scaleY,
+      dx: cx - rect.left,
+      dy: cy - rect.top,
+    };
+  }
+
+  function showMagnifier(dx, dy, cx, cy) {
+    const r = canvas.getBoundingClientRect();
+    // Position magnifier above-right of cursor, clamped inside canvas
+    let mx = dx + 20;
+    let my = dy - 100;
+    if (mx + 80 > r.width)  mx = dx - 100;
+    if (my < 0)              my = dy + 20;
+    magCanvas.style.left = mx + 'px';
+    magCanvas.style.top  = my + 'px';
+    magCanvas.style.display = 'block';
+
+    // Draw 12x zoom patch into magCanvas
+    const zoom = 10, patchR = 4;
+    magCtx.clearRect(0, 0, 80, 80);
+    magCtx.save();
+    magCtx.beginPath();
+    magCtx.arc(40, 40, 40, 0, Math.PI*2);
+    magCtx.clip();
+    magCtx.imageSmoothingEnabled = false;
+    magCtx.drawImage(canvas,
+      cx - patchR, cy - patchR, patchR*2, patchR*2,
+      0, 0, 80, 80
+    );
+    // Crosshair in magnifier
+    magCtx.strokeStyle = 'rgba(255,255,255,0.9)';
+    magCtx.lineWidth = 1;
+    magCtx.beginPath(); magCtx.moveTo(40,0); magCtx.lineTo(40,80); magCtx.stroke();
+    magCtx.beginPath(); magCtx.moveTo(0,40); magCtx.lineTo(80,40); magCtx.stroke();
+    magCtx.restore();
+  }
+
+  function sampleAndUpdate(e, commit) {
+    const {cx, cy, dx, dy} = getCanvasPos(e);
+    const ix = Math.max(0, Math.min(canvas.width-1,  Math.round(cx)));
+    const iy = Math.max(0, Math.min(canvas.height-1, Math.round(cy)));
+
+    // Sample 3×3 average for stability
+    let sr=0, sg=0, sb=0, count=0;
+    for (let ox=-1; ox<=1; ox++) for (let oy=-1; oy<=1; oy++) {
+      const px = Math.max(0,Math.min(canvas.width-1, ix+ox));
+      const py = Math.max(0,Math.min(canvas.height-1,iy+oy));
+      const d = photoCtx.getImageData(px, py, 1, 1).data;
+      sr+=d[0]; sg+=d[1]; sb+=d[2]; count++;
+    }
+    const r=Math.round(sr/count), g=Math.round(sg/count), b=Math.round(sb/count);
+
+    // Crosshair dot
+    crosshair.style.display = 'block';
+    crosshair.style.left = dx + 'px';
+    crosshair.style.top  = dy + 'px';
+    crosshair.style.background = rgbToHex(r,g,b);
+
+    showMagnifier(dx, dy, cx, cy);
+    lastX=cx; lastY=cy;
+
+    if (commit) {
+      const hex = rgbToHex(r,g,b);
+      const [h,s,l] = rgbToHsl(r,g,b);
+      document.getElementById('sampledSwatch').style.background = hex;
+      document.getElementById('sampledRgb').textContent = `RGB ${r}, ${g}, ${b}  •  ${hex.toUpperCase()}`;
+
+      // Convert to mixer params and run recipe
+      pickedRgb = [r,g,b];
+      setMixerFromRgb(r,g,b);
+    }
+  }
+
+  // Hover: magnifier only
+  canvas.addEventListener('mousemove', e => { sampleAndUpdate(e, false); });
+  // Click: commit sample
+  canvas.addEventListener('click',     e => { sampleAndUpdate(e, true);  });
+  canvas.addEventListener('mouseleave',  () => { magCanvas.style.display='none'; });
+  canvas.addEventListener('touchstart', e => { e.preventDefault(); sampleAndUpdate(e,true); }, {passive:false});
+  canvas.addEventListener('touchmove',  e => { e.preventDefault(); sampleAndUpdate(e,false);}, {passive:false});
+  canvas.addEventListener('touchend',   e => { magCanvas.style.display='none'; });
+}
+
+// ── Wheel drawing — exact code from working test ──
+function drawWheel() {
+  const ctx = wheelCanvas.getContext('2d');
+  const cx = 110, cy = 110, R = 108;
+  for (let a = 0; a < 360; a++) {
+    const g = ctx.createRadialGradient(cx,cy,0,cx,cy,R);
+    g.addColorStop(0,'#fff');
+    g.addColorStop(1,`hsl(${a},100%,50%)`);
+    ctx.beginPath();
+    ctx.moveTo(cx,cy);
+    ctx.arc(cx,cy,R,(a-1)*Math.PI/180,(a+1)*Math.PI/180);
+    ctx.closePath();
+    ctx.fillStyle = g;
+    ctx.fill();
+  }
+}
+
+function getWheelColor() {
+  const L = 95 - (mixerVal / 100) * 90;
+  return hslToRgb(mixerHue, mixerSat, L);
+}
+
+function setMixerFromRgb(r, g, b) {
+  const [h, s, l] = rgbToHsl(r, g, b);
+  mixerHue = h; mixerSat = s; mixerVal = Math.round(100 - l);
+  mixerValueSlider.value = mixerVal; valueReadout.textContent = mixerVal + '%';
+  mixerSatSlider.value   = mixerSat; satReadout.textContent   = mixerSat + '%';
+  wheelCursorAngle = mixerHue;
+  renderRecipe([r, g, b]);
+}
+
+// ─────────────────────────────────────────────────────────────────
+// RECIPE ENGINE
+// ─────────────────────────────────────────────────────────────────
+const pigments = {
+  // ── Whites & near-whites ──
+  'Titanium White':     [252,250,248],
+  'Zinc White':         [248,248,244],
+  'Flake White':        [250,246,238],
+  'Naples Yellow':      [255,214,140],
+
+  // ── Yellows ──
+  'Cadmium Lemon':      [255,248,50],
+  'Cadmium Yellow Lt':  [255,220,0],
+  'Cadmium Yellow Med': [255,190,0],
+  'Cadmium Yellow Deep':[240,160,0],
+  'Indian Yellow':      [228,174,30],
+  'Yellow Ochre':       [200,155,60],
+  'Gold Ochre':         [210,148,30],
+  'Raw Sienna':         [178,110,40],
+
+  // ── Oranges & warm reds ──
+  'Cadmium Orange':     [235,110,20],
+  'Cadmium Red Lt':     [240,80,50],
+  'Cadmium Red Med':    [210,30,15],
+  'Cadmium Red Deep':   [180,20,10],
+  'Vermilion':          [220,50,30],
+
+  // ── Cool reds & crimsons ──
+  'Alizarin Crimson':   [145,18,35],
+  'Permanent Rose':     [200,20,80],
+  'Quinacridone Red':   [185,15,55],
+  'Quinacridone Magenta':[190,10,100],
+  'Carmine':            [150,10,40],
+
+  // ── Earth tones ──
+  'Burnt Sienna':       [155,65,25],
+  'Light Red':          [190,80,50],
+  'Venetian Red':       [175,60,45],
+  'Indian Red':         [140,45,35],
+  'Terra Rosa':         [165,85,70],
+  'Raw Umber':          [110,85,50],
+  'Burnt Umber':        [100,50,20],
+  'Vandyke Brown':      [70,38,18],
+  'Cassel Earth':       [80,45,22],
+
+  // ── Greens ──
+  'Viridian':           [35,120,100],
+  'Sap Green':          [60,115,45],
+  'Terre Verte':        [100,120,85],
+  'Chromium Oxide Green':[85,110,65],
+  'Oxide of Chromium':  [90,115,70],
+  'Cadmium Green':      [80,160,60],
+  'Permanent Green Lt': [100,175,80],
+  'Hooker\'s Green':    [40,90,50],
+
+  // ── Blues ──
+  'Cerulean Blue':      [50,160,200],
+  'Cerulean Blue Deep': [30,130,175],
+  'Cobalt Blue':        [30,80,170],
+  'Cobalt Blue Deep':   [20,55,150],
+  'Ultramarine Blue':   [20,40,170],
+  'Ultramarine Deep':   [12,28,140],
+  'Prussian Blue':      [10,30,80],
+  'Phthalo Blue':       [8,38,120],
+  'Indigo':             [30,35,80],
+  'Manganese Blue':     [60,170,195],
+
+  // ── Violets & purples ──
+  'Dioxazine Purple':   [80,15,130],
+  'Cobalt Violet':      [140,50,160],
+  'Mineral Violet':     [120,40,110],
+  'Mauve':              [155,80,155],
+  'Quinacridone Violet':[160,25,120],
+
+  // ── Warm neutrals & skin tones ──
+  'Flesh Tint':         [240,195,160],
+  'Venetian Pink':      [230,170,140],
+  'Smalt':              [100,115,155],
+  'Payne\'s Grey':      [60,70,85],
+  'Neutral Tint':       [75,80,88],
+  'Davy\'s Grey':       [85,90,85],
+
+  // ── Blacks ──
+  'Ivory Black':        [28,25,22],
+  'Lamp Black':         [15,12,10],
+  'Mars Black':         [22,20,18],
+};
+
+const pigmentColors = {
+  'Titanium White':'#faf8f5','Zinc White':'#f8f8f4','Flake White':'#faf6ee',
+  'Naples Yellow':'#ffd68c',
+  'Cadmium Lemon':'#fff832','Cadmium Yellow Lt':'#ffdc00','Cadmium Yellow Med':'#ffbe00',
+  'Cadmium Yellow Deep':'#f0a000','Indian Yellow':'#e4ae1e','Yellow Ochre':'#c89b3c',
+  'Gold Ochre':'#d2941e','Raw Sienna':'#b26e28',
+  'Cadmium Orange':'#eb6e14','Cadmium Red Lt':'#f05032','Cadmium Red Med':'#d21e0f',
+  'Cadmium Red Deep':'#b4140a','Vermilion':'#dc321e',
+  'Alizarin Crimson':'#911223','Permanent Rose':'#c81450','Quinacridone Red':'#b90f37',
+  'Quinacridone Magenta':'#be0a64','Carmine':'#960a28',
+  'Burnt Sienna':'#9b4119','Light Red':'#be5032','Venetian Red':'#af3c2d',
+  'Indian Red':'#8c2d23','Terra Rosa':'#a55546','Raw Umber':'#6e5532',
+  'Burnt Umber':'#643214','Vandyke Brown':'#462612','Cassel Earth':'#502d16',
+  'Viridian':'#237864','Sap Green':'#3c732d','Terre Verte':'#647855',
+  'Chromium Oxide Green':'#556e41','Oxide of Chromium':'#5a7346','Cadmium Green':'#50a03c',
+  'Permanent Green Lt':'#64af50','Hooker\'s Green':'#285a32',
+  'Cerulean Blue':'#32a0c8','Cerulean Blue Deep':'#1e82af','Cobalt Blue':'#1e50aa',
+  'Cobalt Blue Deep':'#143796','Ultramarine Blue':'#1428aa','Ultramarine Deep':'#0c1c8c',
+  'Prussian Blue':'#0a1e50','Phthalo Blue':'#082678','Indigo':'#1e2350',
+  'Manganese Blue':'#3caac3',
+  'Dioxazine Purple':'#500f82','Cobalt Violet':'#8c32a0','Mineral Violet':'#78286e',
+  'Mauve':'#9b509b','Quinacridone Violet':'#a0197a',
+  'Flesh Tint':'#f0c3a0','Venetian Pink':'#e6aa8c','Smalt':'#647396',
+  'Payne\'s Grey':'#3c4655','Neutral Tint':'#4b5058','Davy\'s Grey':'#555a55',
+  'Ivory Black':'#1c191a','Lamp Black':'#0f0c0a','Mars Black':'#161412',
+};
+
+const pigmentTips = {
+  'Titanium White':'Most opaque white. Brilliant but can over-chalk warm colors. The standard choice.',
+  'Zinc White':'More transparent than Titanium. Better for glazing and mixing without chalkiness. Slower to dry.',
+  'Flake White':'Traditional lead white. Warm, flexible, fast-drying. Excellent for impasto and flesh tones.',
+  'Naples Yellow':'Warm creamy yellow. Superior lightener for reds and oranges — avoids the chalky cool cast of TW.',
+  'Cadmium Lemon':'Cool bright yellow, highest chroma. Mix with Viridian for clean acid greens.',
+  'Cadmium Yellow Lt':'Warm bright yellow, high chroma. Ideal for sunlit highlights.',
+  'Cadmium Yellow Med':'Warm mid-yellow. Bridges Lemon and Ochre. Excellent all-purpose yellow.',
+  'Cadmium Yellow Deep':'Deep warm orange-yellow. Useful where you want yellow with more weight.',
+  'Indian Yellow':'Warm golden yellow, semi-transparent. Beautiful for glazing sunlit passages and autumn tones.',
+  'Yellow Ochre':'Opaque earth yellow. First step to darken yellows; indispensable skin-tone pigment.',
+  'Gold Ochre':'Deeper, richer than Yellow Ochre. Excellent for golden light and warm shadow transitions.',
+  'Raw Sienna':'Transparent warm amber. Excellent for glazing; deepens yellows without pushing green or brown.',
+  'Cadmium Orange':'High chroma, very opaque. Naturally lighter than most painters expect.',
+  'Cadmium Red Lt':'Warm slightly orange-red. Excellent for mixing warm pinks and light reds.',
+  'Cadmium Red Med':'The workhorse red. Very opaque. Never darken with black — use earth tones.',
+  'Cadmium Red Deep':'Deeper, cooler red leaning toward crimson. Bridges Cad Red and Alizarin.',
+  'Vermilion':'Brilliant warm red, slightly orange. Traditionally made from mercury sulfide. Very opaque.',
+  'Alizarin Crimson':'Transparent cool red. Glazes beautifully. Dries slower than most pigments. The shadow red.',
+  'Permanent Rose':'Cool bright rose, high chroma. More lightfast than Alizarin. Good for clean pinks.',
+  'Quinacridone Red':'Brilliant transparent cool red. Excellent for glazing and mixing clean violets.',
+  'Quinacridone Magenta':'Vivid cool magenta. Transparent, high chroma. Mixes clean violets with Ultramarine.',
+  'Carmine':'Deep cool crimson, transparent. Similar to Alizarin; used for deep shadow glazes.',
+  'Burnt Sienna':'Warm transparent earth. The first darkening step for reds and oranges — not black.',
+  'Light Red':'Opaque warm earth red. Between Venetian Red and Burnt Sienna. Great for skin shadow tones.',
+  'Venetian Red':'Warm opaque earth red. Traditional portrait shadow pigment. Excellent for flesh tones.',
+  'Indian Red':'Deep cool earth red. More neutral and cooler than Venetian Red. Good for deep warm darks.',
+  'Terra Rosa':'Muted warm rose-earth. Natural, low-key version of red. Excellent for flesh midtones.',
+  'Raw Umber':'Cool transparent earth. First darkening step for greens and yellows. Dries fast.',
+  'Burnt Umber':'Warm deep earth. Complementary darkener for blues and greens. Makes beautiful rich darks.',
+  'Vandyke Brown':'Very deep, transparent warm brown. Rich glazing color for deepest warm shadows.',
+  'Cassel Earth':'Deep organic brown, similar to Vandyke. Transparent and excellent for dark glazes.',
+  'Viridian':'Cool transparent green. Combines with Burnt Umber to make beautiful near-black darks.',
+  'Sap Green':'Warm semi-transparent green. More natural foliage quality than Viridian.',
+  'Terre Verte':'Muted gray-green earth. The softest, most neutral green. Used in underpainting flesh tones.',
+  'Chromium Oxide Green':'Opaque muted green. One of the most lightfast pigments. Natural landscape green.',
+  'Oxide of Chromium':'Same as Chromium Oxide — earthy, opaque, permanent. Excellent for foliage and military tones.',
+  'Cadmium Green':'Bright opaque green, warm. Mixes cleanly with Cadmium Yellow for vivid light greens.',
+  'Permanent Green Lt':'Bright, clean light green. More vivid than earth greens. Good for sunlit foliage.',
+  'Hooker\'s Green':'Traditional deep botanical green. Semi-transparent. Excellent for dark foliage shadows.',
+  'Cerulean Blue':'Warm greenish light blue. Best choice for sky tints and light blue values.',
+  'Cerulean Blue Deep':'Slightly deeper and cooler than standard Cerulean. Excellent for mid-sky tones.',
+  'Cobalt Blue':'The reference blue — pure, mid-value, slightly warm. An essential palette blue.',
+  'Cobalt Blue Deep':'Deeper Cobalt with more violet bias. Good for deepening sky without going Ultramarine.',
+  'Ultramarine Blue':'Deep granulating blue, slight violet bias. The workhorse shadow blue.',
+  'Ultramarine Deep':'More intense, darker than standard Ultramarine. Maximum pigment load.',
+  'Prussian Blue':'Extremely powerful deep blue. A tiny amount goes a very long way.',
+  'Phthalo Blue':'Most powerful blue pigment. Transparent, very high chroma. Use with extreme caution.',
+  'Indigo':'Deep blue-black with a slight violet warmth. Traditional shadowing blue. Transparent.',
+  'Manganese Blue':'Bright, clean light turquoise-blue. No longer widely produced but unique in its range.',
+  'Dioxazine Purple':'Most powerful violet pigment. Use minute amounts — it overpowers every mix.',
+  'Cobalt Violet':'The only true violet pigment. Semi-opaque, granulating. Beautiful and expensive.',
+  'Mineral Violet':'Muted, earthy violet. More neutral than Dioxazine. Useful for atmospheric shadows.',
+  'Mauve':'Soft violet-pink. More muted than Cobalt Violet. Useful for cool flesh shadows.',
+  'Quinacridone Violet':'Transparent, vivid violet-pink. Bridges Quinacridone Red and Dioxazine.',
+  'Flesh Tint':'Pre-mixed light skin tone base. Convenient starting point for portrait work.',
+  'Venetian Pink':'Warm rose-pink, muted. Useful for light flesh tones and warm reflected lights.',
+  'Smalt':'Historical blue-gray. Low chroma cool blue. Useful for muted atmospheric passages.',
+  'Payne\'s Grey':'Pre-mixed dark blue-gray. Useful reference tone for atmospheric darks.',
+  'Neutral Tint':'Near-neutral dark gray, slight cool bias. Useful for mixing shadows without color shift.',
+  'Davy\'s Grey':'Muted neutral gray with a slight green. Excellent for stone, sky, and muted passages.',
+  'Ivory Black':'Standard black, warm undertone. Dries slightly lighter. Handle with restraint.',
+  'Lamp Black':'The deepest black. Slightly warm. Takes longer to dry than Ivory Black.',
+  'Mars Black':'Dense opaque iron oxide black. Faster drying than Ivory or Lamp. More neutral undertone.',
+};
+
+function getRecipe(hue, sat, valPct) {
+  const h = ((hue%360)+360)%360;
+  const v = valPct;
+  const s = sat/100;
+
+  // ── NEUTRALS / GRAYS ──
+  if (s < 0.12) {
+    if(v<0.12) return [{p:'Titanium White',pct:100}];
+    if(v<0.22) return [{p:'Titanium White',pct:92},{p:'Ivory Black',pct:8}];
+    if(v<0.35) return [{p:'Titanium White',pct:78},{p:'Ivory Black',pct:17},{p:'Davy\'s Grey',pct:5}];
+    if(v<0.48) return [{p:'Titanium White',pct:58},{p:'Ivory Black',pct:35},{p:'Raw Umber',pct:7}];
+    if(v<0.60) return [{p:'Neutral Tint',pct:55},{p:'Titanium White',pct:35},{p:'Raw Umber',pct:10}];
+    if(v<0.70) return [{p:'Ivory Black',pct:55},{p:'Titanium White',pct:35},{p:'Burnt Umber',pct:10}];
+    if(v<0.80) return [{p:'Ivory Black',pct:72},{p:'Titanium White',pct:20},{p:'Burnt Umber',pct:8}];
+    if(v<0.90) return [{p:'Ivory Black',pct:88},{p:'Titanium White',pct:8},{p:'Mars Black',pct:4}];
+    return [{p:'Ivory Black',pct:50},{p:'Lamp Black',pct:30},{p:'Mars Black',pct:20}];
+  }
+
+  // ── OLIVE / DARK YELLOW-GREEN (hue 55–90°, dark values) ──
+  // Catches #54601F-type dark khaki/olive colours where HSL hue says "yellow"
+  // but the colour clearly has green in it
+  if(h>=55 && h<95 && v>0.55) {
+    if(v<0.68) return [{p:'Sap Green',pct:40},{p:'Raw Umber',pct:30},{p:'Yellow Ochre',pct:20},{p:'Raw Sienna',pct:10}];
+    if(v<0.78) return [{p:'Chromium Oxide Green',pct:35},{p:'Raw Umber',pct:35},{p:'Burnt Umber',pct:20},{p:'Sap Green',pct:10}];
+    if(v<0.88) return [{p:'Raw Umber',pct:42},{p:'Chromium Oxide Green',pct:28},{p:'Burnt Umber',pct:22},{p:'Ivory Black',pct:8}];
+    return [{p:'Burnt Umber',pct:38},{p:'Ivory Black',pct:25},{p:'Chromium Oxide Green',pct:22},{p:'Raw Umber',pct:15}];
+  }
+
+  // ── WARM SKIN / PEACH (red-orange zone, low saturation) ──
+  if (h>=5 && h<30 && s<0.45) {
+    if(v<0.15) return [{p:'Titanium White',pct:70},{p:'Flesh Tint',pct:20},{p:'Naples Yellow',pct:10}];
+    if(v<0.30) return [{p:'Flesh Tint',pct:55},{p:'Titanium White',pct:30},{p:'Naples Yellow',pct:15}];
+    if(v<0.45) return [{p:'Flesh Tint',pct:50},{p:'Naples Yellow',pct:25},{p:'Yellow Ochre',pct:15},{p:'Venetian Pink',pct:10}];
+    if(v<0.58) return [{p:'Yellow Ochre',pct:40},{p:'Venetian Red',pct:30},{p:'Titanium White',pct:20},{p:'Raw Umber',pct:10}];
+    if(v<0.70) return [{p:'Venetian Red',pct:35},{p:'Yellow Ochre',pct:30},{p:'Raw Umber',pct:25},{p:'Burnt Sienna',pct:10}];
+    if(v<0.82) return [{p:'Burnt Sienna',pct:40},{p:'Raw Umber',pct:35},{p:'Burnt Umber',pct:25}];
+    return [{p:'Burnt Umber',pct:55},{p:'Ivory Black',pct:25},{p:'Burnt Sienna',pct:20}];
+  }
+
+  // ── RED (345–15°) ──
+  if(h>=345||h<15) {
+    if(v<0.12) return [{p:'Titanium White',pct:72},{p:'Cadmium Red Med',pct:15},{p:'Naples Yellow',pct:8},{p:'Yellow Ochre',pct:5}];
+    if(v<0.25) return [{p:'Titanium White',pct:58},{p:'Cadmium Red Med',pct:28},{p:'Naples Yellow',pct:10},{p:'Yellow Ochre',pct:4}];
+    if(v<0.38) return [{p:'Titanium White',pct:38},{p:'Cadmium Red Med',pct:45},{p:'Cadmium Yellow Lt',pct:12},{p:'Naples Yellow',pct:5}];
+    if(v<0.50) return [{p:'Cadmium Red Med',pct:70},{p:'Titanium White',pct:18},{p:'Vermilion',pct:12}];
+    if(v<0.60) return [{p:'Cadmium Red Med',pct:80},{p:'Vermilion',pct:20}];
+    if(v<0.70) return [{p:'Cadmium Red Med',pct:60},{p:'Burnt Sienna',pct:25},{p:'Light Red',pct:15}];
+    if(v<0.80) return [{p:'Alizarin Crimson',pct:45},{p:'Burnt Sienna',pct:30},{p:'Burnt Umber',pct:15},{p:'Indian Red',pct:10}];
+    if(v<0.90) return [{p:'Alizarin Crimson',pct:45},{p:'Burnt Umber',pct:35},{p:'Vandyke Brown',pct:20}];
+    return [{p:'Alizarin Crimson',pct:40},{p:'Burnt Umber',pct:35},{p:'Ivory Black',pct:15},{p:'Vandyke Brown',pct:10}];
+  }
+
+  // ── ORANGE (15–45°) ──
+  if(h>=15&&h<45) {
+    if(v<0.12) return [{p:'Naples Yellow',pct:65},{p:'Cadmium Red Lt',pct:20},{p:'Titanium White',pct:10},{p:'Flesh Tint',pct:5}];
+    if(v<0.25) return [{p:'Naples Yellow',pct:52},{p:'Cadmium Orange',pct:32},{p:'Titanium White',pct:10},{p:'Flesh Tint',pct:6}];
+    if(v<0.38) return [{p:'Cadmium Yellow Lt',pct:38},{p:'Cadmium Orange',pct:42},{p:'Cadmium Red Lt',pct:15},{p:'Naples Yellow',pct:5}];
+    if(v<0.50) return [{p:'Cadmium Orange',pct:80},{p:'Cadmium Red Lt',pct:20}];
+    if(v<0.62) return [{p:'Cadmium Orange',pct:70},{p:'Raw Sienna',pct:20},{p:'Burnt Sienna',pct:10}];
+    if(v<0.72) return [{p:'Cadmium Orange',pct:40},{p:'Raw Sienna',pct:30},{p:'Burnt Sienna',pct:20},{p:'Light Red',pct:10}];
+    if(v<0.82) return [{p:'Burnt Sienna',pct:45},{p:'Light Red',pct:25},{p:'Raw Umber',pct:20},{p:'Cadmium Red Deep',pct:10}];
+    if(v<0.92) return [{p:'Burnt Sienna',pct:50},{p:'Burnt Umber',pct:35},{p:'Indian Red',pct:15}];
+    return [{p:'Burnt Umber',pct:55},{p:'Ivory Black',pct:22},{p:'Burnt Sienna',pct:13},{p:'Vandyke Brown',pct:10}];
+  }
+
+  // ── YELLOW (45–75°) ──
+  if(h>=45&&h<75) {
+    if(v<0.12) return [{p:'Titanium White',pct:82},{p:'Cadmium Lemon',pct:12},{p:'Naples Yellow',pct:6}];
+    if(v<0.28) return [{p:'Cadmium Lemon',pct:70},{p:'Naples Yellow',pct:30}];
+    if(v<0.38) return [{p:'Cadmium Yellow Med',pct:65},{p:'Yellow Ochre',pct:22},{p:'Naples Yellow',pct:13}];
+    if(v<0.48) return [{p:'Yellow Ochre',pct:65},{p:'Gold Ochre',pct:25},{p:'Raw Sienna',pct:10}];
+    if(v<0.55) return [{p:'Yellow Ochre',pct:55},{p:'Raw Sienna',pct:30},{p:'Gold Ochre',pct:15}];
+    // Above v=0.55 in the yellow zone with meaningful saturation → goes olive, handled above
+    if(v<0.68) return [{p:'Raw Sienna',pct:50},{p:'Yellow Ochre',pct:28},{p:'Sap Green',pct:12},{p:'Raw Umber',pct:10}];
+    if(v<0.80) return [{p:'Raw Umber',pct:42},{p:'Sap Green',pct:28},{p:'Burnt Umber',pct:20},{p:'Raw Sienna',pct:10}];
+    if(v<0.90) return [{p:'Raw Umber',pct:50},{p:'Burnt Umber',pct:30},{p:'Chromium Oxide Green',pct:12},{p:'Vandyke Brown',pct:8}];
+    return [{p:'Burnt Umber',pct:45},{p:'Ivory Black',pct:28},{p:'Raw Umber',pct:18},{p:'Vandyke Brown',pct:9}];
+  }
+
+  // ── YELLOW-GREEN (75–105°) ──
+  if(h>=75&&h<105) {
+    if(v<0.20) return [{p:'Titanium White',pct:60},{p:'Cadmium Yellow Lt',pct:22},{p:'Sap Green',pct:12},{p:'Viridian',pct:6}];
+    if(v<0.38) return [{p:'Cadmium Yellow Lt',pct:48},{p:'Sap Green',pct:30},{p:'Titanium White',pct:14},{p:'Naples Yellow',pct:8}];
+    if(v<0.52) return [{p:'Sap Green',pct:50},{p:'Cadmium Yellow Med',pct:28},{p:'Yellow Ochre',pct:14},{p:'Gold Ochre',pct:8}];
+    if(v<0.65) return [{p:'Sap Green',pct:55},{p:'Chromium Oxide Green',pct:20},{p:'Raw Umber',pct:15},{p:'Yellow Ochre',pct:10}];
+    if(v<0.78) return [{p:'Chromium Oxide Green',pct:40},{p:'Sap Green',pct:30},{p:'Raw Umber',pct:22},{p:'Burnt Umber',pct:8}];
+    if(v<0.88) return [{p:'Chromium Oxide Green',pct:30},{p:'Viridian',pct:25},{p:'Burnt Umber',pct:30},{p:'Raw Umber',pct:15}];
+    return [{p:'Burnt Umber',pct:42},{p:'Viridian',pct:28},{p:'Ivory Black',pct:18},{p:'Raw Umber',pct:12}];
+  }
+
+  // ── GREEN (105–165°) ──
+  if(h>=105&&h<165) {
+    if(v<0.12) return [{p:'Titanium White',pct:68},{p:'Viridian',pct:14},{p:'Cadmium Yellow Lt',pct:12},{p:'Terre Verte',pct:6}];
+    if(v<0.25) return [{p:'Titanium White',pct:48},{p:'Viridian',pct:26},{p:'Cadmium Yellow Lt',pct:18},{p:'Sap Green',pct:8}];
+    if(v<0.38) return [{p:'Sap Green',pct:45},{p:'Titanium White',pct:26},{p:'Cadmium Yellow Lt',pct:18},{p:'Terre Verte',pct:11}];
+    if(v<0.50) return [{p:'Sap Green',pct:55},{p:'Chromium Oxide Green',pct:22},{p:'Cadmium Yellow Med',pct:13},{p:'Yellow Ochre',pct:10}];
+    if(v<0.60) return [{p:'Viridian',pct:55},{p:'Chromium Oxide Green',pct:30},{p:'Sap Green',pct:15}];
+    if(v<0.70) return [{p:'Chromium Oxide Green',pct:40},{p:'Sap Green',pct:28},{p:'Raw Umber',pct:22},{p:'Viridian',pct:10}];
+    if(v<0.80) return [{p:'Viridian',pct:38},{p:'Burnt Umber',pct:35},{p:'Hooker\'s Green',pct:17},{p:'Sap Green',pct:10}];
+    if(v<0.90) return [{p:'Viridian',pct:30},{p:'Burnt Umber',pct:38},{p:'Hooker\'s Green',pct:18},{p:'Ivory Black',pct:14}];
+    return [{p:'Ivory Black',pct:42},{p:'Viridian',pct:28},{p:'Burnt Umber',pct:20},{p:'Hooker\'s Green',pct:10}];
+  }
+
+  // ── CYAN / TEAL (165–210°) ──
+  if(h>=165&&h<210) {
+    if(v<0.20) return [{p:'Titanium White',pct:65},{p:'Cerulean Blue',pct:20},{p:'Viridian',pct:10},{p:'Manganese Blue',pct:5}];
+    if(v<0.38) return [{p:'Cerulean Blue',pct:40},{p:'Titanium White',pct:32},{p:'Viridian',pct:18},{p:'Manganese Blue',pct:10}];
+    if(v<0.55) return [{p:'Viridian',pct:45},{p:'Cerulean Blue',pct:28},{p:'Titanium White',pct:18},{p:'Phthalo Blue',pct:9}];
+    if(v<0.68) return [{p:'Viridian',pct:48},{p:'Ultramarine Blue',pct:28},{p:'Phthalo Blue',pct:12},{p:'Burnt Umber',pct:12}];
+    if(v<0.80) return [{p:'Viridian',pct:38},{p:'Prussian Blue',pct:30},{p:'Phthalo Blue',pct:15},{p:'Burnt Umber',pct:17}];
+    return [{p:'Prussian Blue',pct:35},{p:'Phthalo Blue',pct:22},{p:'Viridian',pct:20},{p:'Ivory Black',pct:23}];
+  }
+
+  // ── BLUE (210–270°) ──
+  if(h>=210&&h<270) {
+    if(v<0.12) return [{p:'Titanium White',pct:78},{p:'Cerulean Blue',pct:15},{p:'Manganese Blue',pct:7}];
+    if(v<0.25) return [{p:'Titanium White',pct:60},{p:'Cerulean Blue',pct:28},{p:'Viridian',pct:7},{p:'Manganese Blue',pct:5}];
+    if(v<0.38) return [{p:'Titanium White',pct:40},{p:'Cerulean Blue',pct:35},{p:'Cobalt Blue',pct:15},{p:'Ultramarine Blue',pct:10}];
+    if(v<0.50) return [{p:'Cerulean Blue Deep',pct:42},{p:'Cobalt Blue',pct:30},{p:'Titanium White',pct:20},{p:'Ultramarine Blue',pct:8}];
+    if(v<0.60) return [{p:'Cobalt Blue',pct:55},{p:'Cerulean Blue Deep',pct:25},{p:'Titanium White',pct:12},{p:'Ultramarine Blue',pct:8}];
+    if(v<0.68) return [{p:'Ultramarine Blue',pct:65},{p:'Cobalt Blue',pct:22},{p:'Cobalt Blue Deep',pct:13}];
+    if(v<0.78) return [{p:'Ultramarine Blue',pct:55},{p:'Burnt Sienna',pct:22},{p:'Cobalt Blue Deep',pct:15},{p:'Ivory Black',pct:8}];
+    if(v<0.88) return [{p:'Ultramarine Deep',pct:42},{p:'Prussian Blue',pct:25},{p:'Burnt Sienna',pct:20},{p:'Ivory Black',pct:13}];
+    return [{p:'Prussian Blue',pct:35},{p:'Phthalo Blue',pct:20},{p:'Ivory Black',pct:28},{p:'Burnt Umber',pct:17}];
+  }
+
+  // ── VIOLET / PURPLE (270–330°) ──
+  if(h>=270&&h<330) {
+    if(v<0.12) return [{p:'Titanium White',pct:82},{p:'Dioxazine Purple',pct:7},{p:'Mauve',pct:7},{p:'Alizarin Crimson',pct:4}];
+    if(v<0.25) return [{p:'Titanium White',pct:65},{p:'Dioxazine Purple',pct:15},{p:'Mineral Violet',pct:12},{p:'Alizarin Crimson',pct:8}];
+    if(v<0.38) return [{p:'Titanium White',pct:42},{p:'Dioxazine Purple',pct:28},{p:'Cobalt Violet',pct:18},{p:'Ultramarine Blue',pct:12}];
+    if(v<0.50) return [{p:'Cobalt Violet',pct:35},{p:'Dioxazine Purple',pct:28},{p:'Titanium White',pct:20},{p:'Ultramarine Blue',pct:17}];
+    if(v<0.60) return [{p:'Ultramarine Blue',pct:45},{p:'Quinacridone Violet',pct:32},{p:'Alizarin Crimson',pct:23}];
+    if(v<0.70) return [{p:'Ultramarine Blue',pct:42},{p:'Alizarin Crimson',pct:35},{p:'Dioxazine Purple',pct:23}];
+    if(v<0.78) return [{p:'Dioxazine Purple',pct:65},{p:'Ultramarine Deep',pct:22},{p:'Alizarin Crimson',pct:13}];
+    if(v<0.88) return [{p:'Dioxazine Purple',pct:48},{p:'Ultramarine Deep',pct:28},{p:'Ivory Black',pct:14},{p:'Alizarin Crimson',pct:10}];
+    return [{p:'Dioxazine Purple',pct:35},{p:'Ivory Black',pct:30},{p:'Ultramarine Deep',pct:20},{p:'Alizarin Crimson',pct:15}];
+  }
+
+  // ── RED-VIOLET / MAGENTA (330–345°) ──
+  if(v<0.20) return [{p:'Titanium White',pct:70},{p:'Quinacridone Magenta',pct:15},{p:'Permanent Rose',pct:10},{p:'Dioxazine Purple',pct:5}];
+  if(v<0.45) return [{p:'Quinacridone Magenta',pct:42},{p:'Permanent Rose',pct:28},{p:'Titanium White',pct:22},{p:'Dioxazine Purple',pct:8}];
+  if(v<0.65) return [{p:'Quinacridone Magenta',pct:50},{p:'Alizarin Crimson',pct:28},{p:'Dioxazine Purple',pct:22}];
+  if(v<0.82) return [{p:'Alizarin Crimson',pct:42},{p:'Quinacridone Magenta',pct:25},{p:'Dioxazine Purple',pct:20},{p:'Burnt Umber',pct:13}];
+  return [{p:'Alizarin Crimson',pct:35},{p:'Dioxazine Purple',pct:30},{p:'Carmine',pct:18},{p:'Ivory Black',pct:17}];
+}
+
+function blendPigments(recipe) {
+  let r=0,g=0,b=0;
+  recipe.forEach(({p,pct})=>{
+    const c=pigments[p]||[128,128,128];
+    r+=c[0]*pct/100; g+=c[1]*pct/100; b+=c[2]*pct/100;
+  });
+  return [Math.round(r),Math.round(g),Math.round(b)];
+}
+
+function colorDistance(a,b) {
+  const dr=a[0]-b[0],dg=a[1]-b[1],db=a[2]-b[2];
+  return Math.sqrt(2*dr*dr+4*dg*dg+3*db*db);
+}
+
+function matchScore(dist) {
+  return Math.min(100,Math.max(0,Math.round(100-(dist/260)*100)));
+}
+
+function getHueName(hue) {
+  const h=((hue%360)+360)%360;
+  if(h>=345||h<15) return 'Red';
+  if(h<45)  return 'Orange';
+  if(h<75)  return 'Yellow';
+  if(h<105) return 'Yellow-Green';
+  if(h<165) return 'Green';
+  if(h<210) return 'Cyan / Teal';
+  if(h<270) return 'Blue';
+  if(h<330) return 'Violet / Purple';
+  return 'Red-Violet';
+}
+
+function getValueName(v) {
+  if(v<0.13) return 'Value 1 — High Light';
+  if(v<0.26) return 'Value 2 — Light';
+  if(v<0.39) return 'Value 3 — Low Light';
+  if(v<0.50) return 'Value 4 — High Mid';
+  if(v<0.61) return 'Value 5 — Mid-tone';
+  if(v<0.72) return 'Value 6 — Low Mid';
+  if(v<0.82) return 'Value 7 — High Dark';
+  if(v<0.92) return 'Value 8 — Dark';
+  return 'Value 9 — Deep Shadow';
+}
+
+function renderRecipe(overrideRgb) {
+  const valPct = mixerVal/100;
+  const recipe  = getRecipe(mixerHue, mixerSat, valPct);
+  const target  = overrideRgb || pickedRgb || getWheelColor();
+
+  // Picked color swatch
+  document.getElementById('mixerTargetSwatch').style.background = `rgb(${target.join(',')})`;
+
+  // RGB readout
+  document.getElementById('mixerRgbReadout').textContent =
+    `RGB ${target[0]}, ${target[1]}, ${target[2]}`;
+
+  // Hue & value labels
+  document.getElementById('mixerHueFamily').textContent =
+    mixerSat < 15 ? 'Neutral / Achromatic' : `${getHueName(mixerHue)} Family`;
+  document.getElementById('mixerValueFamily').textContent = getValueName(valPct);
+
+  // Value position bar — 9 steps, highlight the one we're on
+  const valueBarWrap = document.getElementById('valueBarWrap');
+  valueBarWrap.style.display = 'block';
+  const bar = document.getElementById('valuePositionBar');
+  bar.innerHTML = '';
+  const activeStep = Math.min(8, Math.floor(valPct * 9));
+  for (let i = 0; i < 9; i++) {
+    const cell = document.createElement('div');
+    const lightness = Math.round(((8-i)/8)*100);
+    const isActive = i === activeStep;
+    cell.style.cssText = `
+      flex:1;height:24px;border-radius:3px;
+      background:hsl(0,0%,${lightness}%);
+      border:${isActive ? '2px solid var(--accent-light)' : '2px solid transparent'};
+      box-shadow:${isActive ? '0 0 6px rgba(196,114,42,0.8)' : 'none'};
+      transition:all 0.2s;
+    `;
+    cell.title = `Value ${i+1}`;
+    bar.appendChild(cell);
+  }
+
+  // Pigment bars
+  const barsEl = document.getElementById('mixerBars');
+  barsEl.innerHTML = '';
+  recipe.forEach(({p,pct}) => {
+    const row  = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;gap:10px;';
+    const sw   = document.createElement('div');
+    sw.style.cssText = `width:16px;height:16px;border-radius:3px;flex-shrink:0;background:${pigmentColors[p]||'#888'};border:1px solid rgba(255,255,255,0.15);`;
+    const lbl  = document.createElement('div');
+    lbl.style.cssText = 'flex:1;font-size:0.78rem;color:var(--warm-light);white-space:nowrap;';
+    lbl.textContent = p;
+    const bw   = document.createElement('div');
+    bw.style.cssText = 'flex:2;background:rgba(0,0,0,0.25);border-radius:3px;height:14px;overflow:hidden;';
+    const fill = document.createElement('div');
+    fill.style.cssText = `width:${pct}%;height:100%;background:${pigmentColors[p]||'#888'};opacity:0.85;border-radius:3px;`;
+    bw.appendChild(fill);
+    const pl   = document.createElement('div');
+    pl.style.cssText = 'font-size:0.78rem;color:var(--parchment);font-weight:600;min-width:36px;text-align:right;';
+    pl.textContent = pct+'%';
+    row.append(sw,lbl,bw,pl);
+    barsEl.appendChild(row);
+  });
+
+  // Text recipe
+  const lines = recipe.map(({p,pct}) =>
+    `<span style="color:var(--parchment);font-weight:600;">${p}</span> — ${pct}%`
+  ).join('<br>');
+  document.getElementById('mixerRecipeText').innerHTML =
+    `<strong style="color:var(--parchment);">Mix Formula:</strong><br>${lines}`;
+
+  // Tip
+  const primary = recipe.reduce((a,b) => a.pct>b.pct ? a : b).p;
+  document.getElementById('mixerTip').innerHTML =
+    `💡 <strong style="color:var(--parchment);">${primary}:</strong> ${pigmentTips[primary]||''}`;
+}
+
+// ─────────────────────────────────────────────────────────────────
+// SCENE DRAWING FUNCTIONS (shared across panels)
+function drawScene(ctx, scene, w, h) {
+  ctx.clearRect(0, 0, w, h);
+  if (scene === 'still-life') drawStillLife(ctx, w, h);
+  else if (scene === 'landscape') drawLandscape(ctx, w, h);
+  else if (scene === 'portrait') drawPortrait(ctx, w, h);
+  else if (scene === 'interior') drawInterior(ctx, w, h);
+}
+
+function drawStillLife(ctx, w, h) {
+  // Background gradient
+  const bg = ctx.createLinearGradient(0, 0, w, h);
+  bg.addColorStop(0, '#c8b89a'); bg.addColorStop(1, '#8a7460');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+  // Table surface
+  const table = ctx.createLinearGradient(0, h*0.6, 0, h);
+  table.addColorStop(0, '#7a6248'); table.addColorStop(1, '#4a3c2e');
+  ctx.fillStyle = table;
+  ctx.fillRect(0, h*0.6, w, h*0.4);
+
+  // Drape shadow on table
+  ctx.fillStyle = 'rgba(30,20,10,0.3)';
+  ctx.fillRect(0, h*0.58, w*0.5, h*0.06);
+
+  // Vase
+  ctx.fillStyle = '#5a7a8a';
+  ctx.beginPath(); ctx.ellipse(w*0.3, h*0.62, w*0.06, h*0.03, 0, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#6b8fa0';
+  ctx.beginPath(); ctx.moveTo(w*0.24, h*0.62); ctx.quadraticCurveTo(w*0.22, h*0.35, w*0.3, h*0.3);
+  ctx.quadraticCurveTo(w*0.38, h*0.35, w*0.36, h*0.62); ctx.closePath(); ctx.fill();
+  // Vase highlight
+  ctx.fillStyle = 'rgba(255,255,255,0.35)';
+  ctx.beginPath(); ctx.ellipse(w*0.27, h*0.42, w*0.015, h*0.06, -0.3, 0, Math.PI*2); ctx.fill();
+  // Vase shadow
+  ctx.fillStyle = 'rgba(20,10,5,0.4)';
+  ctx.beginPath(); ctx.moveTo(w*0.34, h*0.62); ctx.quadraticCurveTo(w*0.37, h*0.38, w*0.3, h*0.3);
+  ctx.quadraticCurveTo(w*0.33, h*0.38, w*0.36, h*0.62); ctx.closePath(); ctx.fill();
+
+  // Apple (sphere with shading)
+  const apple = ctx.createRadialGradient(w*0.6, h*0.52, w*0.01, w*0.62, h*0.55, w*0.1);
+  apple.addColorStop(0, '#e8c8b0'); apple.addColorStop(0.4, '#c04030'); apple.addColorStop(1, '#4a1010');
+  ctx.fillStyle = apple;
+  ctx.beginPath(); ctx.arc(w*0.62, h*0.57, w*0.09, 0, Math.PI*2); ctx.fill();
+
+  // Cast shadow
+  ctx.fillStyle = 'rgba(20,10,0,0.35)';
+  ctx.beginPath(); ctx.ellipse(w*0.63, h*0.63, w*0.09, h*0.025, 0.2, 0, Math.PI*2); ctx.fill();
+
+  // Small cube
+  ctx.fillStyle = '#d4c8a8';
+  ctx.beginPath(); ctx.moveTo(w*0.45, h*0.5); ctx.lineTo(w*0.52, h*0.5); ctx.lineTo(w*0.52, h*0.62);
+  ctx.lineTo(w*0.45, h*0.62); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#b4a888';
+  ctx.beginPath(); ctx.moveTo(w*0.52, h*0.5); ctx.lineTo(w*0.56, h*0.46); ctx.lineTo(w*0.56, h*0.58);
+  ctx.lineTo(w*0.52, h*0.62); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#e8e0c8';
+  ctx.beginPath(); ctx.moveTo(w*0.45, h*0.5); ctx.lineTo(w*0.49, h*0.46); ctx.lineTo(w*0.56, h*0.46);
+  ctx.lineTo(w*0.52, h*0.5); ctx.closePath(); ctx.fill();
+}
+
+function drawLandscape(ctx, w, h) {
+  // Sky
+  const sky = ctx.createLinearGradient(0, 0, 0, h*0.55);
+  sky.addColorStop(0, '#6080b0'); sky.addColorStop(1, '#b8c8d8');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h*0.55);
+
+  // Sun glow
+  const sun = ctx.createRadialGradient(w*0.7, h*0.2, 0, w*0.7, h*0.2, w*0.25);
+  sun.addColorStop(0, 'rgba(255,240,180,0.7)'); sun.addColorStop(1, 'rgba(255,240,180,0)');
+  ctx.fillStyle = sun; ctx.fillRect(0, 0, w, h*0.55);
+
+  // Far hills
+  ctx.fillStyle = '#7090a8';
+  ctx.beginPath(); ctx.moveTo(0, h*0.55); ctx.bezierCurveTo(w*0.2, h*0.35, w*0.4, h*0.4, w*0.6, h*0.38);
+  ctx.bezierCurveTo(w*0.8, h*0.36, w*0.9, h*0.45, w, h*0.5); ctx.lineTo(w, h*0.55); ctx.closePath(); ctx.fill();
+
+  // Mid ground
+  ctx.fillStyle = '#507050';
+  ctx.beginPath(); ctx.moveTo(0, h*0.65); ctx.bezierCurveTo(w*0.15, h*0.55, w*0.35, h*0.58, w*0.5, h*0.55);
+  ctx.bezierCurveTo(w*0.65, h*0.52, w*0.8, h*0.57, w, h*0.62); ctx.lineTo(w, h*0.65); ctx.closePath(); ctx.fill();
+
+  // Foreground
+  const fg = ctx.createLinearGradient(0, h*0.65, 0, h);
+  fg.addColorStop(0, '#3a5a30'); fg.addColorStop(1, '#1e3018');
+  ctx.fillStyle = fg; ctx.fillRect(0, h*0.65, w, h*0.35);
+
+  // Tree dark shape
+  ctx.fillStyle = '#1c2c18';
+  ctx.beginPath(); ctx.moveTo(w*0.2, h*0.65); ctx.lineTo(w*0.14, h*0.3); ctx.lineTo(w*0.26, h*0.3); ctx.closePath(); ctx.fill();
+  ctx.fillRect(w*0.185, h*0.65, w*0.03, h*0.12);
+
+  // Path / light strip
+  const path = ctx.createLinearGradient(w*0.45, h*0.65, w*0.5, h);
+  path.addColorStop(0, '#a09060'); path.addColorStop(1, '#786840');
+  ctx.fillStyle = path;
+  ctx.beginPath(); ctx.moveTo(w*0.42, h*0.65); ctx.lineTo(w*0.58, h*0.65);
+  ctx.lineTo(w*0.7, h); ctx.lineTo(w*0.3, h); ctx.closePath(); ctx.fill();
+}
+
+function drawPortrait(ctx, w, h) {
+  // Background - single light source from top-left
+  const bg = ctx.createRadialGradient(w*0.15, h*0.1, 0, w*0.5, h*0.5, w*0.7);
+  bg.addColorStop(0, '#9a8878'); bg.addColorStop(1, '#3a2e28');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+  // Neck/shoulder mass (dark)
+  ctx.fillStyle = '#5a4030';
+  ctx.beginPath(); ctx.ellipse(w*0.5, h*0.9, w*0.25, h*0.25, 0, 0, Math.PI*2); ctx.fill();
+
+  // Head — lit side
+  const head = ctx.createRadialGradient(w*0.38, h*0.38, 0, w*0.5, h*0.42, w*0.22);
+  head.addColorStop(0, '#f0c898'); head.addColorStop(0.5, '#d4a070'); head.addColorStop(1, '#6a3820');
+  ctx.fillStyle = head;
+  ctx.beginPath(); ctx.ellipse(w*0.5, h*0.42, w*0.2, h*0.25, 0, 0, Math.PI*2); ctx.fill();
+
+  // Shadow side of face
+  ctx.fillStyle = 'rgba(50,20,10,0.5)';
+  ctx.beginPath(); ctx.moveTo(w*0.58, h*0.2); ctx.bezierCurveTo(w*0.7, h*0.3, w*0.7, h*0.55, w*0.62, h*0.65);
+  ctx.lineTo(w*0.5, h*0.67); ctx.lineTo(w*0.5, h*0.2); ctx.closePath(); ctx.fill();
+
+  // Eye socket darks
+  ctx.fillStyle = 'rgba(40,20,10,0.7)';
+  ctx.beginPath(); ctx.ellipse(w*0.44, h*0.41, w*0.035, h*0.02, -0.2, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(w*0.55, h*0.41, w*0.025, h*0.018, 0.2, 0, Math.PI*2); ctx.fill();
+
+  // Highlight on cheek/forehead
+  ctx.fillStyle = 'rgba(255,240,220,0.4)';
+  ctx.beginPath(); ctx.ellipse(w*0.41, h*0.35, w*0.06, h*0.04, -0.3, 0, Math.PI*2); ctx.fill();
+}
+
+function drawInterior(ctx, w, h) {
+  // Dark room
+  ctx.fillStyle = '#1e1810'; ctx.fillRect(0, 0, w, h);
+
+  // Window — strong backlight
+  const window_light = ctx.createRadialGradient(w*0.5, h*0.3, 0, w*0.5, h*0.35, w*0.5);
+  window_light.addColorStop(0, '#e8d8b0'); window_light.addColorStop(0.4, '#a09060'); window_light.addColorStop(1, '#1e1810');
+  ctx.fillStyle = '#c8b880';
+  ctx.fillRect(w*0.3, h*0.05, w*0.4, h*0.45);
+
+  // Window frame
+  ctx.strokeStyle = '#2a2010'; ctx.lineWidth = 8;
+  ctx.strokeRect(w*0.3, h*0.05, w*0.4, h*0.45);
+  ctx.beginPath(); ctx.moveTo(w*0.5, h*0.05); ctx.lineTo(w*0.5, h*0.5); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(w*0.3, h*0.27); ctx.lineTo(w*0.7, h*0.27); ctx.stroke();
+
+  // Light spill on floor
+  const floor_glow = ctx.createRadialGradient(w*0.5, h*0.52, 0, w*0.5, h*0.65, w*0.45);
+  floor_glow.addColorStop(0, 'rgba(200,180,120,0.6)'); floor_glow.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = floor_glow; ctx.fillRect(0, h*0.5, w, h*0.5);
+
+  // Floor boards
+  ctx.fillStyle = '#2a1e14';
+  ctx.fillRect(0, h*0.5, w, h*0.5);
+  ctx.strokeStyle = '#1a1008'; ctx.lineWidth = 2;
+  for (let i = 1; i < 5; i++) {
+    ctx.beginPath(); ctx.moveTo(0, h*0.5 + i*(h*0.1)); ctx.lineTo(w, h*0.5 + i*(h*0.1)); ctx.stroke();
+  }
+  ctx.fillStyle = floor_glow; ctx.fillRect(0, h*0.5, w, h*0.5);
+
+  // Silhouetted furniture
+  ctx.fillStyle = '#0e0c08';
+  ctx.fillRect(w*0.05, h*0.55, w*0.2, h*0.35);
+  ctx.fillRect(w*0.75, h*0.6, w*0.2, h*0.3);
+}
+
+
+// ─────────────────────────────────────────────────────────────────
+// PANEL 2: SQUINT SIMULATOR
+// ─────────────────────────────────────────────────────────────────
+let currentScene = 'still-life';
+let squintPhotoImg = null;
+let squintFullImageData = null;
+let squintFullW = 0, squintFullH = 0;
+const normalCanvas = document.getElementById('normalCanvas');
+const squintCanvas = document.getElementById('squintCanvas');
+const nCtx = normalCanvas.getContext('2d');
+const sCtx = squintCanvas.getContext('2d');
+
+function handleSquintDrop(e) {
+  e.preventDefault();
+  e.currentTarget.style.borderColor = 'rgba(212,168,48,0.28)';
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('image/')) loadSquintPhoto({target:{files:[file]}});
+}
+
+function loadSquintPhoto(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    squintPhotoImg = img;
+
+    // Capture full-res pixels now — avoids canvas taint later
+    squintFullW = img.naturalWidth;
+    squintFullH = img.naturalHeight;
+    const tmp = document.createElement('canvas');
+    tmp.width = squintFullW; tmp.height = squintFullH;
+    const tCtx = tmp.getContext('2d');
+    tCtx.drawImage(img, 0, 0);
+    squintFullImageData = tCtx.getImageData(0, 0, squintFullW, squintFullH);
+
+    URL.revokeObjectURL(url);
+
+    // Switch to photo mode
+    document.querySelectorAll('#panel-squint .scene-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('squintUploadBtn').classList.add('active');
+    document.getElementById('squintClearBtn').style.display = 'inline-block';
+    currentScene = 'photo';
+
+    // Resize canvases to match photo aspect ratio, max 400px wide
+    const maxW = 400;
+    const scale = Math.min(1, maxW / img.naturalWidth);
+    const w = Math.round(img.naturalWidth * scale);
+    const h = Math.round(img.naturalHeight * scale);
+    normalCanvas.width  = w; normalCanvas.height  = h;
+    squintCanvas.width  = w; squintCanvas.height  = h;
+
+    renderSquint();
+  };
+  img.src = url;
+}
+
+function clearSquintPhoto() {
+  squintPhotoImg = null;
+  document.getElementById('squintFileInput').value = '';
+  document.getElementById('squintClearBtn').style.display = 'none';
+
+  // Reset canvases to default size
+  normalCanvas.width  = 400; normalCanvas.height  = 300;
+  squintCanvas.width  = 400; squintCanvas.height  = 300;
+
+  // Revert to first built-in scene
+  currentScene = 'still-life';
+  document.querySelectorAll('#panel-squint .scene-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector('#panel-squint .scene-btn[data-scene="still-life"]').classList.add('active');
+  renderSquint();
+}
+
+// Fast box blur using separable passes (horizontal then vertical)
+function boxBlur(imageData, radius) {
+  if (radius < 1) return imageData;
+  const w = imageData.width, h = imageData.height;
+  const src = new Uint8ClampedArray(imageData.data);
+  const dst = new Uint8ClampedArray(src);
+  const tmp = new Uint8ClampedArray(src);
+
+  // Horizontal pass
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let r=0,g=0,b=0,count=0;
+      for (let dx = -radius; dx <= radius; dx++) {
+        const nx = Math.max(0, Math.min(w-1, x+dx));
+        const i = (y*w + nx)*4;
+        r+=src[i]; g+=src[i+1]; b+=src[i+2]; count++;
+      }
+      const i=(y*w+x)*4;
+      tmp[i]=r/count; tmp[i+1]=g/count; tmp[i+2]=b/count; tmp[i+3]=src[i+3];
+    }
+  }
+  // Vertical pass on tmp → dst
+  for (let x = 0; x < w; x++) {
+    for (let y = 0; y < h; y++) {
+      let r=0,g=0,b=0,count=0;
+      for (let dy = -radius; dy <= radius; dy++) {
+        const ny = Math.max(0, Math.min(h-1, y+dy));
+        const i=(ny*w+x)*4;
+        r+=tmp[i]; g+=tmp[i+1]; b+=tmp[i+2]; count++;
+      }
+      const i=(y*w+x)*4;
+      dst[i]=r/count; dst[i+1]=g/count; dst[i+2]=b/count; dst[i+3]=src[i+3];
+    }
+  }
+  // Run a second pass for smoother result at high values
+  const src2 = new Uint8ClampedArray(dst);
+  const tmp2 = new Uint8ClampedArray(dst);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let r=0,g=0,b=0,count=0;
+      for (let dx = -radius; dx <= radius; dx++) {
+        const nx = Math.max(0, Math.min(w-1, x+dx));
+        const i=(y*w+nx)*4;
+        r+=src2[i]; g+=src2[i+1]; b+=src2[i+2]; count++;
+      }
+      const i=(y*w+x)*4;
+      tmp2[i]=r/count; tmp2[i+1]=g/count; tmp2[i+2]=b/count; tmp2[i+3]=src2[i+3];
+    }
+  }
+  for (let x = 0; x < w; x++) {
+    for (let y = 0; y < h; y++) {
+      let r=0,g=0,b=0,count=0;
+      for (let dy = -radius; dy <= radius; dy++) {
+        const ny = Math.max(0, Math.min(h-1, y+dy));
+        const i=(ny*w+x)*4;
+        r+=tmp2[i]; g+=tmp2[i+1]; b+=tmp2[i+2]; count++;
+      }
+      const i=(y*w+x)*4;
+      dst[i]=r/count; dst[i+1]=g/count; dst[i+2]=b/count; dst[i+3]=src[i+3];
+    }
+  }
+
+  return new ImageData(dst, w, h);
+}
+
+// Desaturate and boost contrast on pixel data
+function applySquintEffect(imageData, satFactor, contrastFactor) {
+  const d = new Uint8ClampedArray(imageData.data);
+  for (let i = 0; i < d.length; i += 4) {
+    let r=d[i], g=d[i+1], b=d[i+2];
+    // Desaturate toward luminance
+    const lum = 0.299*r + 0.587*g + 0.114*b;
+    r = lum + (r-lum)*satFactor;
+    g = lum + (g-lum)*satFactor;
+    b = lum + (b-lum)*satFactor;
+    // Contrast around mid (128)
+    r = 128 + (r-128)*contrastFactor;
+    g = 128 + (g-128)*contrastFactor;
+    b = 128 + (b-128)*contrastFactor;
+    d[i]   = Math.max(0,Math.min(255,r));
+    d[i+1] = Math.max(0,Math.min(255,g));
+    d[i+2] = Math.max(0,Math.min(255,b));
+  }
+  return new ImageData(d, imageData.width, imageData.height);
+}
+
+function renderSquint() {
+  const w = normalCanvas.width, h = normalCanvas.height;
+
+  // Draw source into normal canvas
+  if (currentScene === 'photo' && squintPhotoImg) {
+    nCtx.drawImage(squintPhotoImg, 0, 0, w, h);
+  } else {
+    drawScene(nCtx, currentScene, w, h);
+  }
+
+  const amount = parseInt(document.getElementById('squintSlider').value);
+  const labels = ['Eyes open','Slight squint','Half squint','Full squint','Deep squint'];
+  document.getElementById('squintLabel').textContent = labels[Math.min(Math.floor(amount/5), 4)];
+
+  sCtx.clearRect(0, 0, w, h);
+
+  if (amount === 0) {
+    sCtx.drawImage(normalCanvas, 0, 0);
+    return;
+  }
+
+  const raw = nCtx.getImageData(0, 0, w, h);
+  const blurRadius    = Math.round(amount * 0.9);
+  const satFactor     = Math.max(0.15, 1 - amount * 0.045);
+  const contrastFactor= 1 + amount * 0.012;
+
+  const blurred   = boxBlur(raw, blurRadius);
+  const processed = applySquintEffect(blurred, satFactor, contrastFactor);
+  sCtx.putImageData(processed, 0, 0);
+}
+
+function downloadSquint() {
+  const amount = parseInt(document.getElementById('squintSlider').value);
+  const label  = document.getElementById('squintLabel').textContent.toLowerCase().replace(/\s+/g,'-');
+
+  function doDownload(canvas, filename) {
+    try {
+      const dataUrl = canvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = filename;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => document.body.removeChild(a), 100);
+    } catch(err) {
+      alert('Download failed — try right-clicking the image and choosing Save Image As.');
+    }
+  }
+
+  if (currentScene === 'photo' && squintFullImageData) {
+    const off = document.createElement('canvas');
+    off.width = squintFullW; off.height = squintFullH;
+    const octx = off.getContext('2d');
+    if (amount > 0) {
+      const scale = squintFullW / normalCanvas.width;
+      const blurred   = boxBlur(squintFullImageData, Math.round(amount * 0.9 * scale));
+      const processed = applySquintEffect(blurred, Math.max(0.15, 1 - amount * 0.045), 1 + amount * 0.012);
+      octx.putImageData(processed, 0, 0);
+    } else {
+      octx.putImageData(squintFullImageData, 0, 0);
+    }
+    doDownload(off, `squint-${label}.png`);
+  } else {
+    // Built-in scenes — download the squint canvas directly
+    doDownload(squintCanvas, `squint-${currentScene}-${label}.png`);
+  }
+}
+
+document.querySelectorAll('#panel-squint .scene-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#panel-squint .scene-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentScene = btn.dataset.scene;
+    if (currentScene !== 'photo') squintPhotoImg = null;
+    renderSquint();
+  });
+});
+
+document.getElementById('squintSlider').addEventListener('input', renderSquint);
+
+
+// ─────────────────────────────────────────────────────────────────
+// PANEL 6: PHOTO ANALYZE — PALETTE EXTRACTOR + VALUE MAP
+// ─────────────────────────────────────────────────────────────────
+
+function handleAnalyzeDrop(e) {
+  e.preventDefault();
+  e.currentTarget.style.borderColor = 'rgba(212,168,48,0.28)';
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('image/')) loadAnalyzeFile(file);
+}
+function handleAnalyzeUpload(e) {
+  const file = e.target.files[0];
+  if (file) loadAnalyzeFile(file);
+}
+
+function clearAnalyze() {
+  document.getElementById('analyzeResults').style.display = 'none';
+  document.getElementById('analyzeDropZone').style.display = 'block';
+  document.getElementById('analyzeFileInput').value = '';
+}
+
+let analyzeImageData = null;   // scaled — used for display & palette
+let analyzeFullImageData = null; // full resolution — used for download
+let analyzeW = 0, analyzeH = 0;
+let analyzeFullW = 0, analyzeFullH = 0;
+
+function loadAnalyzeFile(file) {
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    // Full resolution — stored for download
+    analyzeFullW = img.naturalWidth;
+    analyzeFullH = img.naturalHeight;
+    const fullCanvas = document.createElement('canvas');
+    fullCanvas.width = analyzeFullW; fullCanvas.height = analyzeFullH;
+    const fCtx = fullCanvas.getContext('2d');
+    fCtx.drawImage(img, 0, 0, analyzeFullW, analyzeFullH);
+    analyzeFullImageData = fCtx.getImageData(0, 0, analyzeFullW, analyzeFullH);
+
+    // Scaled for display (max 600px wide)
+    const maxW = 600;
+    const scale = Math.min(1, maxW / img.naturalWidth);
+    analyzeW = Math.round(img.naturalWidth * scale);
+    analyzeH = Math.round(img.naturalHeight * scale);
+
+    const origCanvas = document.getElementById('analyzeOrigCanvas');
+    origCanvas.width = analyzeW; origCanvas.height = analyzeH;
+    const oCtx = origCanvas.getContext('2d');
+    oCtx.drawImage(img, 0, 0, analyzeW, analyzeH);
+    analyzeImageData = oCtx.getImageData(0, 0, analyzeW, analyzeH);
+
+    document.getElementById('analyzeDropZone').style.display = 'none';
+    document.getElementById('analyzeResults').style.display = 'block';
+
+    renderValueMap();
+    extractPalette();
+    URL.revokeObjectURL(url);
+  };
+  img.src = url;
+}
+
+// ── Value Map ──
+let valueMapMode = 'bw'; // 'bw' or 'color'
+
+const valueZoneNames = [
+  'High Light','Light','Low Light','High Mid','Mid-tone',
+  'Low Mid','High Dark','Dark','Deep Shadow'
+];
+
+function setValueMapMode(mode) {
+  valueMapMode = mode;
+  document.getElementById('vmBW').style.background    = mode==='bw'    ? 'rgba(212,168,48,0.22)' : 'rgba(212,168,48,0.07)';
+  document.getElementById('vmBW').style.color         = mode==='bw'    ? 'var(--parchment)' : 'var(--warm-light)';
+  document.getElementById('vmBW').style.borderColor   = mode==='bw'    ? 'rgba(212,168,48,0.38)' : 'rgba(212,168,48,0.2)';
+  document.getElementById('vmColor').style.background = mode==='color' ? 'rgba(212,168,48,0.22)' : 'rgba(212,168,48,0.07)';
+  document.getElementById('vmColor').style.color      = mode==='color' ? 'var(--parchment)' : 'var(--warm-light)';
+  document.getElementById('vmColor').style.borderColor= mode==='color' ? 'rgba(212,168,48,0.38)' : 'rgba(212,168,48,0.2)';
+  renderValueMap();
+}
+
+function renderValueMap() {
+  if (!analyzeImageData) return;
+  const steps = parseInt(document.getElementById('valueStepsSelect').value);
+  const valCanvas = document.getElementById('analyzeValueCanvas');
+  valCanvas.width = analyzeW; valCanvas.height = analyzeH;
+  const vCtx = valCanvas.getContext('2d');
+  const src = analyzeImageData.data;
+  const out = vCtx.createImageData(analyzeW, analyzeH);
+
+  const buckets = new Array(steps).fill(0);
+  const stepSize = 256 / steps;
+
+  // Target luminance for each of the N steps (evenly spaced, light→dark)
+  // bucket 0 = lightest, bucket steps-1 = darkest
+  function targetLuminance(bucket, totalSteps) {
+    // Map bucket 0..totalSteps-1 to luminance 240..15 (light to dark)
+    return Math.round(240 - (bucket / Math.max(1, totalSteps - 1)) * 225);
+  }
+
+  for (let i = 0; i < src.length; i += 4) {
+    const sr = src[i], sg = src[i+1], sb = src[i+2];
+    const gray = 0.299*sr + 0.587*sg + 0.114*sb;
+
+    // Which value bucket does this pixel belong to?
+    // bucket 0 = lightest (gray near 255), bucket steps-1 = darkest (gray near 0)
+    const bucket = Math.min(steps-1, Math.floor((255 - gray) / stepSize));
+    buckets[bucket]++;
+
+    let r, g, b;
+
+    if (valueMapMode === 'color') {
+      // Keep the real hue — shift the pixel's lightness to the target luminance
+      // for its value bucket, so colors stay true but snap to the value step.
+      const targetL = targetLuminance(bucket, steps);
+
+      if (gray < 1) {
+        // Pure black — just output the target luminance as gray
+        r = g = b = targetL;
+      } else {
+        // Scale each channel so the resulting luminance matches targetL
+        const scale = targetL / gray;
+        r = Math.min(255, Math.round(sr * scale));
+        g = Math.min(255, Math.round(sg * scale));
+        b = Math.min(255, Math.round(sb * scale));
+      }
+    } else {
+      // Pure B&W: snap to the target luminance for this bucket
+      const lum = targetLuminance(bucket, steps);
+      r = g = b = lum;
+    }
+
+    out.data[i]   = r;
+    out.data[i+1] = g;
+    out.data[i+2] = b;
+    out.data[i+3] = 255;
+  }
+  vCtx.putImageData(out, 0, 0);
+
+  // Legend — show grayscale steps with names (color mode has no separate legend)
+  const legendEl = document.getElementById('valueMapLegend');
+  if (valueMapMode === 'color') {
+    legendEl.style.display = 'flex';
+    legendEl.innerHTML = '';
+    for (let i = 0; i < steps; i++) {
+      const lum = targetLuminance(i, steps);
+      const textCol = lum > 120 ? '#1a1410' : '#f4ede0';
+      const cell = document.createElement('div');
+      cell.style.cssText = `flex:1;padding:4px 2px;border-radius:3px;background:hsl(0,0%,${Math.round((lum/255)*100)}%);text-align:center;font-size:0.65rem;color:${textCol};font-weight:600;`;
+      const zoneName = steps === 9 ? valueZoneNames[i] : `V${i+1}`;
+      cell.title = zoneName;
+      cell.textContent = i+1;
+      legendEl.appendChild(cell);
+    }
+    // Single note below legend
+    const existingNote = legendEl.nextElementSibling;
+    if (existingNote && existingNote.dataset.legendNote) existingNote.remove();
+    const note = document.createElement('div');
+    note.dataset.legendNote = '1';
+    note.style.cssText = 'width:100%;font-size:0.68rem;color:var(--warm-light);opacity:0.7;margin-top:4px;text-align:center;';
+    note.textContent = 'Real colors kept — lightness snapped to value step';
+    legendEl.after(note);
+  } else {
+    legendEl.style.display = 'none';
+  }
+
+  // Histogram
+  const hist = document.getElementById('valueHistogram');
+  hist.innerHTML = '';
+  const maxCount = Math.max(1, ...buckets);
+  buckets.forEach((count, i) => {
+    const pct = Math.round((count/maxCount)*100);
+    const lum = targetLuminance(i, steps);
+    const barColor = `hsl(0,0%,${Math.round((lum/255)*100)}%)`;
+    const bar = document.createElement('div');
+    bar.style.cssText = `flex:1;background:${barColor};height:${Math.max(4,pct)}%;border-radius:2px 2px 0 0;border:1px solid rgba(255,255,255,0.08);`;
+    const stepLabel = steps === 9 ? valueZoneNames[i] : `Value ${i+1}`;
+    bar.title = `${stepLabel}: ${Math.round((count/(analyzeW*analyzeH))*100)}% of image`;
+    hist.appendChild(bar);
+  });
+
+  // Value breakdown text
+  const total = analyzeW * analyzeH;
+  let breakdown = '<strong style="color:var(--parchment);">Value Distribution:</strong><br>';
+  buckets.forEach((count, i) => {
+    const pct = Math.round((count/total)*100);
+    if (pct < 1) return;
+    const label = steps === 9 ? valueZoneNames[i] : `Value ${i+1}`;
+    const lum = targetLuminance(i, steps);
+    breakdown += `<span style="display:inline-block;width:10px;height:10px;background:hsl(0,0%,${Math.round((lum/255)*100)}%);border-radius:2px;margin-right:5px;vertical-align:middle;border:1px solid rgba(255,255,255,0.15);"></span>${label} — ${pct}%<br>`;
+  });
+
+  const lightPct = buckets.slice(0, Math.floor(steps/3)).reduce((a,b)=>a+b,0)/total;
+  const darkPct  = buckets.slice(Math.ceil(steps*2/3)).reduce((a,b)=>a+b,0)/total;
+  let tip = '';
+  if      (lightPct > 0.6)                    tip = '💡 High-key — mostly lights. Your darks will carry all the visual weight; make them count.';
+  else if (darkPct  > 0.6)                    tip = '💡 Low-key — mostly darks. Guard your lights carefully and use them sparingly for maximum impact.';
+  else if (Math.abs(lightPct-darkPct) < 0.15) tip = '💡 Balanced value range. Push your lights lighter and darks darker to avoid a flat result.';
+  else if (lightPct > darkPct)                tip = '💡 Light-leaning. Check that your darkest darks are truly dark — squint and look for value contrast.';
+  else                                         tip = '💡 Dark-leaning. Your lights will sing if you protect them from creeping midtones.';
+
+  document.getElementById('analyzeValueBreakdown').innerHTML = breakdown + '<br>' + tip;
+}
+
+function downloadValueMap() {
+  if (!analyzeFullImageData) return;
+  const steps = parseInt(document.getElementById('valueStepsSelect').value);
+  const stepSize = 256 / steps;
+
+  // Render at full original resolution into an offscreen canvas
+  const offscreen = document.createElement('canvas');
+  offscreen.width  = analyzeFullW;
+  offscreen.height = analyzeFullH;
+  const ctx = offscreen.getContext('2d');
+  const src = analyzeFullImageData.data;
+  const out = ctx.createImageData(analyzeFullW, analyzeFullH);
+
+  function targetLuminance(bucket, totalSteps) {
+    return Math.round(240 - (bucket / Math.max(1, totalSteps - 1)) * 225);
+  }
+
+  for (let i = 0; i < src.length; i += 4) {
+    const sr = src[i], sg = src[i+1], sb = src[i+2];
+    const gray = 0.299*sr + 0.587*sg + 0.114*sb;
+    const bucket = Math.min(steps-1, Math.floor((255 - gray) / stepSize));
+    const targetL = targetLuminance(bucket, steps);
+    let r, g, b;
+    if (valueMapMode === 'color') {
+      if (gray < 1) {
+        r = g = b = targetL;
+      } else {
+        const scale = targetL / gray;
+        r = Math.min(255, Math.round(sr * scale));
+        g = Math.min(255, Math.round(sg * scale));
+        b = Math.min(255, Math.round(sb * scale));
+      }
+    } else {
+      r = g = b = targetL;
+    }
+    out.data[i]   = r;
+    out.data[i+1] = g;
+    out.data[i+2] = b;
+    out.data[i+3] = 255;
+  }
+  ctx.putImageData(out, 0, 0);
+
+  const mode = valueMapMode === 'color' ? 'color-values' : 'bw';
+  const filename = `value-map-${steps}steps-${mode}.png`;
+  const a = document.createElement('a');
+  a.href = offscreen.toDataURL('image/png');
+  a.download = filename;
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => document.body.removeChild(a), 100);
+}
+
+document.getElementById('valueStepsSelect').addEventListener('change', renderValueMap);
+function extractPalette() {
+  if (!analyzeImageData) return;
+  const data = analyzeImageData.data;
+  const K = 8; // number of dominant colors to extract
+
+  // Sample every Nth pixel for speed (aim for ~2000 samples)
+  const total = analyzeW * analyzeH;
+  const step  = Math.max(1, Math.floor(total / 2000));
+  const samples = [];
+  for (let i = 0; i < total; i += step) {
+    const idx = i * 4;
+    const r = data[idx], g = data[idx+1], b = data[idx+2];
+    // Skip near-white and near-black to focus on meaningful colors
+    const lum = 0.299*r + 0.587*g + 0.114*b;
+    if (lum > 12 && lum < 245) samples.push([r,g,b]);
+  }
+
+  // Initialize centroids from evenly-spaced samples
+  let centroids = [];
+  const spacing = Math.floor(samples.length / K);
+  for (let k = 0; k < K; k++) centroids.push([...samples[k * spacing]]);
+
+  // Run k-means iterations
+  for (let iter = 0; iter < 12; iter++) {
+    const sums  = Array.from({length:K}, ()=>[0,0,0]);
+    const counts= new Array(K).fill(0);
+    for (const [r,g,b] of samples) {
+      let minD = Infinity, best = 0;
+      centroids.forEach(([cr,cg,cb], k) => {
+        const d = (r-cr)**2 + (g-cg)**2 + (b-cb)**2;
+        if (d < minD) { minD=d; best=k; }
+      });
+      sums[best][0]+=r; sums[best][1]+=g; sums[best][2]+=b; counts[best]++;
+    }
+    centroids = centroids.map((_,k) =>
+      counts[k] > 0
+        ? [Math.round(sums[k][0]/counts[k]), Math.round(sums[k][1]/counts[k]), Math.round(sums[k][2]/counts[k])]
+        : centroids[k]
+    );
+  }
+
+  // Count pixels per centroid for sort-by-dominance
+  const finalCounts = new Array(K).fill(0);
+  for (const [r,g,b] of samples) {
+    let minD=Infinity, best=0;
+    centroids.forEach(([cr,cg,cb],k)=>{
+      const d=(r-cr)**2+(g-cg)**2+(b-cb)**2;
+      if(d<minD){minD=d;best=k;}
+    });
+    finalCounts[best]++;
+  }
+
+  // Sort by dominance
+  const sorted = centroids
+    .map((c,i)=>({rgb:c, count:finalCounts[i]}))
+    .sort((a,b)=>b.count-a.count);
+
+  // Render palette cards
+  const paletteEl = document.getElementById('analyzePalette');
+  paletteEl.innerHTML = '';
+  const totalSamples = samples.length;
+
+  sorted.forEach(({rgb, count}) => {
+    const [r,g,b] = rgb;
+    const pct = Math.round((count/totalSamples)*100);
+    if (pct < 2) return; // skip tiny clusters
+
+    const [h,s,l] = rgbToHsl(r,g,b);
+    const valPct = (100-l)/100;
+    const recipe = getRecipe(h, s, valPct);
+    const hex = rgbToHex(r,g,b);
+    const textColor = l > 50 ? '#1a1410' : '#f4ede0';
+    const hueName = s < 12 ? 'Neutral' : getHueName(h);
+    const valName = getValueName(valPct).split(' — ')[1];
+
+    const card = document.createElement('div');
+    card.style.cssText = 'display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:start;';
+
+    // Color swatch + info
+    const swatchCol = document.createElement('div');
+    swatchCol.innerHTML = `
+      <div style="width:100%;height:70px;border-radius:6px;background:${hex};border:1px solid rgba(255,255,255,0.1);margin-bottom:7px;"></div>
+      <div style="font-size:0.72rem;color:var(--warm-light);line-height:1.7;">
+        <span style="color:var(--parchment);font-weight:600;">${pct}%</span> of image<br>
+        <span style="font-family:monospace;font-size:0.68rem;opacity:0.7;">${hex.toUpperCase()}</span><br>
+        ${hueName} · ${valName}
+      </div>
+    `;
+
+    // Recipe bars
+    const recipeCol = document.createElement('div');
+    const barHtml = recipe.map(({p,pct:rp}) => `
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;">
+        <div style="width:13px;height:13px;border-radius:2px;flex-shrink:0;background:${pigmentColors[p]||'#888'};border:1px solid rgba(255,255,255,0.15);"></div>
+        <div style="font-size:0.76rem;color:var(--warm-light);flex:1;white-space:nowrap;">${p}</div>
+        <div style="flex:1.5;background:rgba(0,0,0,0.25);border-radius:2px;height:10px;overflow:hidden;">
+          <div style="width:${rp}%;height:100%;background:${pigmentColors[p]||'#888'};opacity:0.9;border-radius:2px;"></div>
+        </div>
+        <div style="font-size:0.76rem;color:var(--parchment);font-weight:600;min-width:32px;text-align:right;">${rp}%</div>
+      </div>
+    `).join('');
+    recipeCol.innerHTML = barHtml;
+
+    card.append(swatchCol, recipeCol);
+
+    // Separator
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'border-bottom:1px solid rgba(212,168,48,0.09);padding-bottom:14px;';
+    wrap.appendChild(card);
+    paletteEl.appendChild(wrap);
+  });
+}
+
+
+// ─────────────────────────────────────────────────────────────────
+// BOOT
+// ─────────────────────────────────────────────────────────────────
+// ── Wheel interaction — exact code from working test ──
+wheelCanvas.addEventListener('click', function(e) {
+  const r = wheelCanvas.getBoundingClientRect();
+  const x = e.clientX - r.left - r.width/2;
+  const y = e.clientY - r.top  - r.height/2;
+  if (Math.sqrt(x*x+y*y) > r.width/2) return;
+  mixerHue = ((Math.atan2(y,x)*180/Math.PI)+360)%360;
+  wheelCursorAngle = mixerHue;
+  pickedRgb = null;
+  renderRecipe();
+});
+wheelCanvas.addEventListener('mousemove', function(e){
+  if (e.buttons===1) wheelCanvas.dispatchEvent(new MouseEvent('click',e));
+});
+
+mixerValueSlider.addEventListener('input', function() {
+  mixerVal = +this.value;
+  valueReadout.textContent = mixerVal + '%';
+  pickedRgb = null;
+  renderRecipe();
+});
+mixerSatSlider.addEventListener('input', function() {
+  mixerSat = +this.value;
+  satReadout.textContent = mixerSat + '%';
+  pickedRgb = null;
+  renderRecipe();
+});
+
+// ── Boot ──
+drawWheel();
+renderRecipe();
+renderSquint();
+</script>
+</body>
+</html>
